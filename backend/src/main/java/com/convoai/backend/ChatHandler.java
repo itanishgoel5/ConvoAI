@@ -48,6 +48,16 @@ class ChatHandler extends TextWebSocketHandler {
             socket.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
+                if ("typing".equals(in.type()) && in.to() != null) {
+            users.findByUsername(in.to()).ifPresent(r -> {
+                String name = users.findById(me.userId()).orElseThrow().username;
+                for (Client c : clients.values()) {
+                    if (c.userId().equals(r.id)) send(c, new Outgoing("typing", name, r.username, null));
+                }
+            });
+            return;
+        }
+        
         if (in.to() == null || in.text() == null || in.text().isBlank() || in.text().length() > 2000) return;
 
         AppUser recipient = users.findByUsername(in.to()).orElse(null);

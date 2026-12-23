@@ -8,6 +8,9 @@ export default function Chat({ user }) {
   const [messages, setMessages] = useState([])
   const [status, setStatus] = useState('Connecting...')
   const socket = useRef(null)
+    const [typing, setTyping] = useState('')
+  const timer = useRef(null)
+  const lastTyping = useRef(0)
   const headers = { Authorization: `Bearer ${user.token}` }
 
   useEffect(() => {
@@ -17,10 +20,17 @@ export default function Chat({ user }) {
       ws.send(JSON.stringify({ type: 'auth', token: user.token }))
       setStatus('Connected')
     }
-    ws.onmessage = (e) => {
+        ws.onmessage = (e) => {
       const data = JSON.parse(e.data)
       if (data.type === 'error') setStatus(data.text)
-      else setMessages((old) => [...old, data])
+      else if (data.type === 'typing') {
+        setTyping(data.from)
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setTyping(''), 2000)
+      } else {
+        setTyping('')
+        setMessages((old) => [...old, data])
+      }
     }
     ws.onclose = () => setStatus('Disconnected. Log out and log in again.')
     return () => {
@@ -43,7 +53,13 @@ export default function Chat({ user }) {
       .then((history) => active && history && setMessages(history))
     return () => { active = false }
   }, [peer, user.token])
-
+  function handleTyping(value) {
+    setText(value)
+    if (peer && socket.current.readyState === WebSocket.OPEN && Date.now() - lastTyping.current > 1000) {
+      lastTyping.current = Date.now()
+      socket.current.send(JSON.stringify({ type: 'typing', to: peer }))
+    }
+  }
   function send() {
     if (!peer || !text.trim() || socket.current.readyState !== WebSocket.OPEN) return
     socket.current.send(JSON.stringify({ type: 'message', to: peer, text }))
@@ -67,7 +83,7 @@ export default function Chat({ user }) {
       </aside>
       <section className="flex-1 space-y-2">
         <p className="font-semibold">{peer || 'Select a user to chat'}</p>
-        <p className="text-sm text-gray-500">{status}</p>
+                <p className="text-sm text-gray-500">{peer && typing === peer ? `${peer} is typing...` : status}</p>
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
           {shown.map((m, i) => (
             <div key={i} className={`mb-2 flex ${m.from === user.username ? 'justify-end' : 'justify-start'}`}>
@@ -78,7 +94,7 @@ export default function Chat({ user }) {
           ))}
         </div>
         <input className={box} placeholder="Message" value={text} maxLength={2000} disabled={!peer}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => handleTyping(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()} />
         <button className="w-full rounded bg-emerald-600 p-2 text-white" onClick={send}>Send</button>
       </section>
