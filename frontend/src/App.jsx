@@ -37,8 +37,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-emerald-50 p-4">
-      <div className="w-full max-w-sm space-y-3 rounded-xl bg-white p-6 text-gray-900 shadow">
-        <h1 className="text-2xl font-bold text-emerald-700">ConvoAI</h1>
+      <div className={`w-full ${user ? 'max-w-3xl' : 'max-w-sm'} space-y-3 rounded-xl bg-white p-6 text-gray-900 shadow`}>        <h1 className="text-2xl font-bold text-emerald-700">ConvoAI</h1>
         {user ? (
           <>
             <p>Welcome, {user.username}!</p>

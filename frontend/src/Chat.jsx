@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
 export default function Chat({ user }) {
+  const [query, setQuery] = useState('')
+  const [people, setPeople] = useState([])
   const [peer, setPeer] = useState('')
   const [text, setText] = useState('')
   const [messages, setMessages] = useState([])
   const [status, setStatus] = useState('Connecting...')
   const socket = useRef(null)
+  const headers = { Authorization: `Bearer ${user.token}` }
 
   useEffect(() => {
     const ws = new WebSocket(`ws://${window.location.host}/ws`)
@@ -14,8 +17,8 @@ export default function Chat({ user }) {
       ws.send(JSON.stringify({ type: 'auth', token: user.token }))
       setStatus('Connected')
     }
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data)
+    ws.onmessage = (e) => {
+      const data = JSON.parse(e.data)
       if (data.type === 'error') setStatus(data.text)
       else setMessages((old) => [...old, data])
     }
@@ -27,11 +30,15 @@ export default function Chat({ user }) {
   }, [user.token])
 
   useEffect(() => {
+    fetch(`/api/users?q=${encodeURIComponent(query)}`, { headers })
+      .then((res) => (res.ok ? res.json() : []))
+      .then(setPeople)
+  }, [query, user.token])
+
+  useEffect(() => {
     if (!peer) return
     let active = true
-    fetch(`/api/messages/${encodeURIComponent(peer)}`, {
-      headers: { Authorization: `Bearer ${user.token}` },
-    })
+    fetch(`/api/messages/${encodeURIComponent(peer)}`, { headers })
       .then((res) => (res.ok ? res.json() : null))
       .then((history) => active && history && setMessages(history))
     return () => { active = false }
@@ -39,7 +46,6 @@ export default function Chat({ user }) {
 
   function send() {
     if (!peer || !text.trim() || socket.current.readyState !== WebSocket.OPEN) return
-    setStatus('Connected')
     socket.current.send(JSON.stringify({ type: 'message', to: peer, text }))
     setText('')
   }
@@ -48,20 +54,34 @@ export default function Chat({ user }) {
   const shown = messages.filter((m) => m.from === peer || m.to === peer)
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-gray-500">{status}</p>
-      <input className={box} placeholder="Chat with (username)" value={peer}
-        onChange={(e) => setPeer(e.target.value.trim())} />
-      <div className="h-64 overflow-y-auto rounded bg-gray-50 p-2">
-        {shown.map((m, i) => (
-          <p key={i}><b>{m.from}:</b> {m.text}</p>
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <aside className="space-y-1 sm:w-1/3">
+        <input className={box} placeholder="Search users" value={query}
+          onChange={(e) => setQuery(e.target.value.trim())} />
+        {people.map((p) => (
+          <button key={p} onClick={() => setPeer(p)}
+            className={`w-full rounded p-2 text-left ${p === peer ? 'bg-emerald-100' : 'hover:bg-gray-100'}`}>
+            {p}
+          </button>
         ))}
-      </div>
-      <input className={box} placeholder="Message" value={text} maxLength={2000}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && send()} />
-      <button className="w-full rounded bg-emerald-600 p-2 text-white" onClick={send}>Send</button>
+      </aside>
+      <section className="flex-1 space-y-2">
+        <p className="font-semibold">{peer || 'Select a user to chat'}</p>
+        <p className="text-sm text-gray-500">{status}</p>
+        <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
+          {shown.map((m, i) => (
+            <div key={i} className={`mb-2 flex ${m.from === user.username ? 'justify-end' : 'justify-start'}`}>
+              <span className={`max-w-[75%] break-words rounded-lg px-3 py-1 ${m.from === user.username ? 'bg-emerald-200' : 'bg-white shadow'}`}>
+                {m.text}
+              </span>
+            </div>
+          ))}
+        </div>
+        <input className={box} placeholder="Message" value={text} maxLength={2000} disabled={!peer}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && send()} />
+        <button className="w-full rounded bg-emerald-600 p-2 text-white" onClick={send}>Send</button>
+      </section>
     </div>
   )
 }
-
