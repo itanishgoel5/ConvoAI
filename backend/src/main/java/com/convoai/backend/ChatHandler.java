@@ -48,7 +48,16 @@ class ChatHandler extends TextWebSocketHandler {
             socket.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
-                if ("typing".equals(in.type()) && in.to() != null) {
+
+        if ("presence".equals(in.type()) && in.to() != null) {
+            users.findByUsername(in.to()).ifPresent(r -> {
+                boolean online = clients.values().stream().anyMatch(c -> c.userId().equals(r.id));
+                send(me, new Outgoing("presence", r.username, null, online ? "online" : "offline"));
+            });
+            return;
+        }
+
+        if ("typing".equals(in.type()) && in.to() != null) {
             users.findByUsername(in.to()).ifPresent(r -> {
                 String name = users.findById(me.userId()).orElseThrow().username;
                 for (Client c : clients.values()) {
@@ -57,7 +66,7 @@ class ChatHandler extends TextWebSocketHandler {
             });
             return;
         }
-        
+
         if (in.to() == null || in.text() == null || in.text().isBlank() || in.text().length() > 2000) return;
 
         AppUser recipient = users.findByUsername(in.to()).orElse(null);

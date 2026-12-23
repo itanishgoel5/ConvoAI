@@ -7,8 +7,9 @@ export default function Chat({ user }) {
   const [text, setText] = useState('')
   const [messages, setMessages] = useState([])
   const [status, setStatus] = useState('Connecting...')
+  const [typing, setTyping] = useState('')
+  const [presence, setPresence] = useState({})
   const socket = useRef(null)
-    const [typing, setTyping] = useState('')
   const timer = useRef(null)
   const lastTyping = useRef(0)
   const headers = { Authorization: `Bearer ${user.token}` }
@@ -20,9 +21,10 @@ export default function Chat({ user }) {
       ws.send(JSON.stringify({ type: 'auth', token: user.token }))
       setStatus('Connected')
     }
-        ws.onmessage = (e) => {
+    ws.onmessage = (e) => {
       const data = JSON.parse(e.data)
       if (data.type === 'error') setStatus(data.text)
+      else if (data.type === 'presence') setPresence(data)
       else if (data.type === 'typing') {
         setTyping(data.from)
         clearTimeout(timer.current)
@@ -53,6 +55,18 @@ export default function Chat({ user }) {
       .then((history) => active && history && setMessages(history))
     return () => { active = false }
   }, [peer, user.token])
+
+  useEffect(() => {
+    if (!peer) return
+    const check = () => {
+      if (socket.current.readyState === WebSocket.OPEN) {
+        socket.current.send(JSON.stringify({ type: 'presence', to: peer }))
+      }
+    }
+    const id = setInterval(check, 3000)
+    return () => clearInterval(id)
+  }, [peer])
+
   function handleTyping(value) {
     setText(value)
     if (peer && socket.current.readyState === WebSocket.OPEN && Date.now() - lastTyping.current > 1000) {
@@ -60,6 +74,7 @@ export default function Chat({ user }) {
       socket.current.send(JSON.stringify({ type: 'typing', to: peer }))
     }
   }
+
   function send() {
     if (!peer || !text.trim() || socket.current.readyState !== WebSocket.OPEN) return
     socket.current.send(JSON.stringify({ type: 'message', to: peer, text }))
@@ -83,7 +98,10 @@ export default function Chat({ user }) {
       </aside>
       <section className="flex-1 space-y-2">
         <p className="font-semibold">{peer || 'Select a user to chat'}</p>
-                <p className="text-sm text-gray-500">{peer && typing === peer ? `${peer} is typing...` : status}</p>
+        <p className="text-sm text-gray-500">
+          {peer && typing === peer ? `${peer} is typing...`
+            : status === 'Connected' && presence.from === peer ? presence.text : status}
+        </p>
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
           {shown.map((m, i) => (
             <div key={i} className={`mb-2 flex ${m.from === user.username ? 'justify-end' : 'justify-start'}`}>
