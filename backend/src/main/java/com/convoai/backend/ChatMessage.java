@@ -18,4 +18,8 @@ class ChatMessage {
     Instant createdAt;
     @Column(name = "read_at")
     Instant readAt;
+        @Column(name = "file_name")
+    String fileName;
+    @Column(name = "file_type")
+    String fileType;
 }

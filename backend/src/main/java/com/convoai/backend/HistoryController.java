@@ -8,7 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class HistoryController {
-    record Item(String from, String to, String text, String at, boolean read) {}
+        record Item(Long id, String from, String to, String text, String at, boolean read, String fileType) {}
 
     private final AppUserRepository users;
     private final UserSessionRepository sessions;
@@ -45,9 +45,9 @@ class HistoryController {
         return list.stream()
             .map(m -> {
                 boolean mine = m.senderId.equals(me.id);
-                return new Item(mine ? me.username : other.username,
+                                return new Item(m.id, mine ? me.username : other.username,
                     mine ? other.username : me.username,
-                    m.body, m.createdAt.toString(), m.readAt != null);
+                    m.body, m.createdAt.toString(), m.readAt != null, m.fileType);
             })
             .toList();
     }

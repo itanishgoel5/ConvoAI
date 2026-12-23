@@ -1,0 +1,2 @@
+ALTER TABLE messages ADD COLUMN file_name VARCHAR(100);
+ALTER TABLE messages ADD COLUMN file_type VARCHAR(50);
