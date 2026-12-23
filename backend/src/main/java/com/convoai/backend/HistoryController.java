@@ -8,7 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class HistoryController {
-    record Item(String from, String to, String text, String at) {}
+    record Item(String from, String to, String text, String at, boolean read) {}
 
     private final AppUserRepository users;
     private final UserSessionRepository sessions;
@@ -23,6 +23,7 @@ class HistoryController {
 
     @GetMapping("/api/messages/{peer}")
     List<Item> history(@PathVariable("peer") String peer,
+                       @RequestParam(name = "seen", defaultValue = "false") boolean seen,
                        @RequestHeader("Authorization") String header) {
         UserSession s = sessions.findById(LoginController.hash(header.replace("Bearer ", "")))
             .filter(x -> x.expiresAt.isAfter(Instant.now()))
@@ -30,10 +31,24 @@ class HistoryController {
         AppUser me = users.findById(s.userId).orElseThrow();
         AppUser other = users.findByUsername(peer)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return messages.history(me.id, other.id).reversed().stream()
-            .map(m -> m.senderId.equals(me.id)
-                ? new Item(me.username, other.username, m.body, m.createdAt.toString())
-                : new Item(other.username, me.username, m.body, m.createdAt.toString()))
+        List<ChatMessage> list = messages.history(me.id, other.id).reversed();
+
+        if (seen) {
+            for (ChatMessage m : list) {
+                if (m.recipientId.equals(me.id) && m.readAt == null) {
+                    m.readAt = Instant.now();
+                    messages.save(m);
+                }
+            }
+        }
+
+        return list.stream()
+            .map(m -> {
+                boolean mine = m.senderId.equals(me.id);
+                return new Item(mine ? me.username : other.username,
+                    mine ? other.username : me.username,
+                    m.body, m.createdAt.toString(), m.readAt != null);
+            })
             .toList();
     }
 }

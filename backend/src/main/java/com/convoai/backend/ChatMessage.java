@@ -16,4 +16,6 @@ class ChatMessage {
     String body;
     @Column(name = "created_at")
     Instant createdAt;
+    @Column(name = "read_at")
+    Instant readAt;
 }

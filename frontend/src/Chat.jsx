@@ -12,7 +12,7 @@ export default function Chat({ user }) {
   const socket = useRef(null)
   const timer = useRef(null)
   const lastTyping = useRef(0)
-    const bottom = useRef(null)
+  const bottom = useRef(null)
   const headers = { Authorization: `Bearer ${user.token}` }
 
   useEffect(() => {
@@ -51,10 +51,18 @@ export default function Chat({ user }) {
   useEffect(() => {
     if (!peer) return
     let active = true
-    fetch(`/api/messages/${encodeURIComponent(peer)}`, { headers })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((history) => active && history && setMessages(history))
-    return () => { active = false }
+    const load = () => {
+      const seen = document.visibilityState === 'visible'
+      fetch(`/api/messages/${encodeURIComponent(peer)}?seen=${seen}`, { headers })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((history) => active && history && setMessages(history))
+    }
+    load()
+    const id = setInterval(load, 3000)
+    return () => {
+      active = false
+      clearInterval(id)
+    }
   }, [peer, user.token])
 
   useEffect(() => {
@@ -67,9 +75,11 @@ export default function Chat({ user }) {
     const id = setInterval(check, 3000)
     return () => clearInterval(id)
   }, [peer])
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: 'nearest' })
-  }, [messages, peer])
+  }, [messages.at(-1)?.at, peer])
+
   function handleTyping(value) {
     setText(value)
     if (peer && socket.current.readyState === WebSocket.OPEN && Date.now() - lastTyping.current > 1000) {
@@ -106,7 +116,7 @@ export default function Chat({ user }) {
             : status === 'Connected' && presence.from === peer ? presence.text : status}
         </p>
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
-                             {shown.map((m, i) => (
+          {shown.map((m, i) => (
             <div key={i} className={`mb-2 flex ${m.from === user.username ? 'justify-end' : 'justify-start'}`}>
               <span className={`max-w-[75%] break-words rounded-lg px-3 py-1 ${m.from === user.username ? 'bg-emerald-200' : 'bg-white shadow'}`}>
                 {m.text}
@@ -114,6 +124,9 @@ export default function Chat({ user }) {
                   <small className="ml-2 text-xs text-gray-500">
                     {new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </small>
+                )}
+                {m.from === user.username && (
+                  <small className="ml-1 text-xs text-emerald-700">{m.read ? '✓✓' : '✓'}</small>
                 )}
               </span>
             </div>
