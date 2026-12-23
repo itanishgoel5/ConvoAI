@@ -11,7 +11,11 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 class ChatHandler extends TextWebSocketHandler {
     record Incoming(String type, String token, String to, String text) {}
-    record Outgoing(String type, String from, String to, String text) {}
+        record Outgoing(String type, String from, String to, String text, String at) {
+        Outgoing(String type, String from, String to, String text) {
+            this(type, from, to, text, null);
+        }
+    }
     record Client(Long userId, Instant expiresAt, WebSocketSession socket) {}
 
     private final Map<String, Client> clients = new ConcurrentHashMap<>();
@@ -83,7 +87,7 @@ class ChatHandler extends TextWebSocketHandler {
         messages.save(m);
 
         String from = users.findById(me.userId()).orElseThrow().username;
-        Outgoing out = new Outgoing("message", from, recipient.username, m.body);
+                Outgoing out = new Outgoing("message", from, recipient.username, m.body, m.createdAt.toString());
         for (Client c : clients.values()) {
             if (c.userId().equals(recipient.id) || c.userId().equals(me.userId())) send(c, out);
         }

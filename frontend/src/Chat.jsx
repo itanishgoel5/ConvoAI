@@ -103,10 +103,15 @@ export default function Chat({ user }) {
             : status === 'Connected' && presence.from === peer ? presence.text : status}
         </p>
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
-          {shown.map((m, i) => (
+                   {shown.map((m, i) => (
             <div key={i} className={`mb-2 flex ${m.from === user.username ? 'justify-end' : 'justify-start'}`}>
               <span className={`max-w-[75%] break-words rounded-lg px-3 py-1 ${m.from === user.username ? 'bg-emerald-200' : 'bg-white shadow'}`}>
                 {m.text}
+                {m.at && (
+                  <small className="ml-2 text-xs text-gray-500">
+                    {new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </small>
+                )}
               </span>
             </div>
           ))}

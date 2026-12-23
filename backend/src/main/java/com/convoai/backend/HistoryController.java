@@ -8,7 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class HistoryController {
-    record Item(String from, String to, String text) {}
+    record Item(String from, String to, String text, String at) {}
 
     private final AppUserRepository users;
     private final UserSessionRepository sessions;
@@ -32,8 +32,8 @@ class HistoryController {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return messages.history(me.id, other.id).reversed().stream()
             .map(m -> m.senderId.equals(me.id)
-                ? new Item(me.username, other.username, m.body)
-                : new Item(other.username, me.username, m.body))
+                ? new Item(me.username, other.username, m.body, m.createdAt.toString())
+                : new Item(other.username, me.username, m.body, m.createdAt.toString()))
             .toList();
     }
 }
