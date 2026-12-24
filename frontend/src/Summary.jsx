@@ -1,6 +1,6 @@
 import { useState } from 'react'
-
-export default function Summary({ items, token }) {
+import { addTask } from './Tasks'
+export default function Summary({ items, token,me }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(10)
   const [busy, setBusy] = useState(false)
@@ -72,7 +72,13 @@ export default function Summary({ items, token }) {
       {result && (
         <div className="space-y-2">
           <p>{result.overview}</p>
-          {section('Tasks', result.action_items, (x) => `${x.task} (${x.owner || 'owner unknown'}, ${x.deadline || 'no deadline'})`)}
+                    {section('Tasks', result.action_items, (x) => (
+            <>
+              {x.task} ({x.owner || 'owner unknown'}, {x.deadline || 'no deadline'})
+              <button className="ml-2 text-emerald-700 underline"
+                onClick={(e) => { e.preventDefault(); addTask(me, x) }}>+ Add</button>
+            </>
+          ))}
           {section('Decisions', result.decisions, (x) => x.text)}
           {section('Open questions', result.open_questions, (x) => x.text)}
           <p className="text-gray-500">AI can make mistakes. Click an item to check its source.</p>

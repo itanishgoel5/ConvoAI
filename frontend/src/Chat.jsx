@@ -227,7 +227,7 @@ export default function Chat({ user }) {
               : status}
         </p>
         {peer && (
-          <Summary key={`summary-${peer}`} token={user.token}
+          <Summary key={`summary-${peer}`} token={user.token} me={user.username}
             items={shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))} />
         )}
                 {peer && (
