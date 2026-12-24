@@ -44,4 +44,26 @@ class AiController {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
         }
     }
+        record ReplyRequest(boolean consent, String me, String tone, List<Message> messages) {}
+
+    @PostMapping("/api/ai/smart-reply")
+    ResponseEntity<String> smartReply(@RequestBody ReplyRequest request,
+            @RequestHeader("Authorization") String header) {
+        sessions.findById(LoginController.hash(header.replace("Bearer ", "")))
+            .filter(s -> s.expiresAt.isAfter(Instant.now()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        if (!request.consent() || request.messages() == null
+                || request.me() == null || request.tone() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        try {
+            String result = ai.post().uri("/ai/smart-reply")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("me", request.me(), "tone", request.tone(), "messages", request.messages()))
+                .retrieve().body(String.class);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(result);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
 }

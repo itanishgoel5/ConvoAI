@@ -6,6 +6,7 @@ import Call from './Call'
 import { encryptFor, readMessage } from './keys'
 import Body, { sendSecureFile } from './SecureMedia'
 import Summary from './Summary'
+import SmartReply from './SmartReply'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -213,7 +214,7 @@ export default function Chat({ user }) {
               : status}
         </p>
         {peer && (
-          <Summary key={peer} token={user.token}
+          <Summary key={`summary-${peer}`} token={user.token}
             items={shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))} />
         )}
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
@@ -270,7 +271,10 @@ export default function Chat({ user }) {
           <div ref={bottom} />
 
         </div>
-
+        {peer && (
+          <SmartReply key={`reply-${peer}`} me={user.username} token={user.token} onPick={setText}
+            items={shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))} />
+        )}
         <p className="text-sm text-gray-600">{notice}</p>
 
         <div className="relative flex items-center gap-2">
