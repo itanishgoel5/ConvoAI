@@ -88,4 +88,25 @@ class AiController {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
         }
     }
+        record AskRequest(boolean consent, String question, List<Message> messages) {}
+
+    @PostMapping("/api/ai/ask")
+    ResponseEntity<String> ask(@RequestBody AskRequest request,
+            @RequestHeader("Authorization") String header) {
+        sessions.findById(LoginController.hash(header.replace("Bearer ", "")))
+            .filter(s -> s.expiresAt.isAfter(Instant.now()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        if (!request.consent() || request.question() == null || request.messages() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        try {
+            String result = ai.post().uri("/ai/ask")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("question", request.question(), "messages", request.messages()))
+                .retrieve().body(String.class);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(result);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
 }

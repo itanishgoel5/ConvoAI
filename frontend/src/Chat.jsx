@@ -9,6 +9,7 @@ import Summary from './Summary'
 import SmartReply from './SmartReply'
 import { TranslateButton, Translated } from './Translate'
 import VoiceRecorder from './VoiceRecorder'
+import AskChat from './AskChat'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -227,6 +228,10 @@ export default function Chat({ user }) {
         </p>
         {peer && (
           <Summary key={`summary-${peer}`} token={user.token}
+            items={shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))} />
+        )}
+                {peer && (
+          <AskChat key={`ask-${peer}`} token={user.token}
             items={shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))} />
         )}
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
