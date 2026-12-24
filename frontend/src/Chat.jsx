@@ -8,6 +8,7 @@ import Body, { sendSecureFile } from './SecureMedia'
 import Summary from './Summary'
 import SmartReply from './SmartReply'
 import { TranslateButton, Translated } from './Translate'
+import VoiceRecorder from './VoiceRecorder'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -360,7 +361,7 @@ export default function Chat({ user }) {
             onChange={(e) => handleTyping(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && send()}
           />
-
+          {peer && <VoiceRecorder key={peer} onRecord={upload} />}
           <button
             className="rounded bg-emerald-600 px-4 py-2 text-white"
             onClick={send}

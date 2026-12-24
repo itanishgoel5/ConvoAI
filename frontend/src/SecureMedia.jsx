@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 const MARK = '\u0001file:'
-const SHOWN = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm']
+const SHOWN = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm','audio/webm']
 const toText = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
 const toBytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 
@@ -48,6 +48,7 @@ function SecureFile({ file, token, onLoad }) {
   if (!url) return <span>Loading file...</span>
   if (type.startsWith('image/')) return <img src={url} alt={file.name} onLoad={onLoad} className="max-h-60 rounded" />
   if (type.startsWith('video/')) return <video src={url} controls onLoadedData={onLoad} className="max-h-60 rounded" />
+    if (type.startsWith('audio/')) return <audio src={url} controls onLoadedData={onLoad} className="w-56" />
   return <a href={url} download={file.name} className="underline">📄 {file.name}</a>
 }
 
