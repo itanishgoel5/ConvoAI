@@ -65,5 +65,27 @@ class AiController {
         } catch (RestClientException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
         }
+        
+    }
+        record TranslateRequest(boolean consent, String text, String language) {}
+
+    @PostMapping("/api/ai/translate")
+    ResponseEntity<String> translate(@RequestBody TranslateRequest request,
+            @RequestHeader("Authorization") String header) {
+        sessions.findById(LoginController.hash(header.replace("Bearer ", "")))
+            .filter(s -> s.expiresAt.isAfter(Instant.now()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        if (!request.consent() || request.text() == null || request.language() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        try {
+            String result = ai.post().uri("/ai/translate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("text", request.text(), "language", request.language()))
+                .retrieve().body(String.class);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(result);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
     }
 }

@@ -7,6 +7,7 @@ import { encryptFor, readMessage } from './keys'
 import Body, { sendSecureFile } from './SecureMedia'
 import Summary from './Summary'
 import SmartReply from './SmartReply'
+import { TranslateButton, Translated } from './Translate'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -24,7 +25,7 @@ export default function Chat({ user }) {
   const [notice, setNotice] = useState('')
   const [menu, setMenu] = useState(false)
   const [camera, setCamera] = useState(false)
-
+  const [translate, setTranslate] = useState(null)
   const headers = { Authorization: `Bearer ${user.token}` }
 
   useEffect(() => {
@@ -196,7 +197,17 @@ export default function Chat({ user }) {
             {peer || 'Select a user to chat'}
           </p>
 
-          <Call user={user} peer={peer} />
+                    <div className="flex gap-2">
+            {peer && (
+              <TranslateButton language={translate?.peer === peer ? translate.language : ''}
+                onOff={() => setTranslate(null)}
+                onSelect={(language) => setTranslate({
+                  peer, language,
+                  since: shown.filter((m) => m.from === peer).slice(-5)[0]?.at || new Date().toISOString(),
+                })} />
+            )}
+            <Call user={user} peer={peer} />
+          </div>
         </div>
 
         {camera && (
@@ -238,7 +249,11 @@ export default function Chat({ user }) {
               >
 
                 {!m.fileType && <Body text={readMessage(user.username, m)} token={user.token} onLoad={scrollDown} />}
-
+                                {translate?.peer === peer && m.from === peer && !m.fileType && new Date(m.at) >= new Date(translate.since)
+                  && !readMessage(user.username, m).startsWith('\u0001') && !readMessage(user.username, m).startsWith('🔒') && (
+                  <Translated key={translate.language + m.text} language={translate.language} token={user.token}
+                    text={readMessage(user.username, m)} onDone={scrollDown} />
+                )}
                 {m.fileType && (
                   <Media
                     id={m.id}
