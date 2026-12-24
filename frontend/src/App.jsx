@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Chat from './Chat'
 import { publishKeys } from './keys'
 import TaskBoard from './Tasks'
+import PrivacyReceipts from './Privacy'
 async function post(path, body) {
   const res = await fetch(path, {
     method: 'POST',
@@ -50,6 +51,7 @@ export default function App() {
             <p>Welcome, {user.username}!</p>
             <Chat user={user} />
                         <TaskBoard me={user.username} />
+                                    <PrivacyReceipts />
             <button className={box} onClick={() => setUser(null)}>Log out</button>
           </>
         ) : (

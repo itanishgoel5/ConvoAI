@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { addTask } from './Tasks'
+import { aiFetch } from './Privacy'
 export default function Summary({ items, token,me }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(10)
@@ -17,7 +18,7 @@ export default function Summary({ items, token,me }) {
     setResult(null)
     setSent(selected)
     try {
-      const res = await fetch('/api/ai/summarize', {
+      const res = await aifetch('/api/ai/summarize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ consent: true, messages: selected }),

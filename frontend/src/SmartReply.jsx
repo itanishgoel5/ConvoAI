@@ -1,5 +1,5 @@
 import { useState } from 'react'
-
+import { aiFetch } from './Privacy'
 export default function SmartReply({ items, me, token, onPick }) {
   const [tone, setTone] = useState('friendly')
   const [replies, setReplies] = useState([])
@@ -17,7 +17,7 @@ export default function SmartReply({ items, me, token, onPick }) {
     setError('')
     setReplies([])
     try {
-      const res = await fetch('/api/ai/smart-reply', {
+      const res = await aifetch('/api/ai/smart-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ consent: true, me, tone, messages: selected }),

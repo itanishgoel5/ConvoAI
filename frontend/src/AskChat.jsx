@@ -1,5 +1,5 @@
 import { useState } from 'react'
-
+import { aiFetch } from './Privacy'
 export default function AskChat({ items, token }) {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState(null)
@@ -17,7 +17,7 @@ export default function AskChat({ items, token }) {
     setError('')
     setResult(null)
     try {
-      const res = await fetch('/api/ai/ask', {
+      const res = await aifetch('/api/ai/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ consent: true, question, messages: sent }),

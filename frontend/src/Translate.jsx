@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-
+import { aiFetch } from './Privacy'
 const cache = new Map()
 let queue = Promise.resolve()
 
@@ -45,7 +45,7 @@ export function Translated({ text, language, token, onDone }) {
     queue = queue.then(async () => {
       if (!active) return
       try {
-        const res = await fetch('/api/ai/translate', {
+        const res = await aifetch('/api/ai/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ consent: true, text: text.slice(0, 2000), language }),
