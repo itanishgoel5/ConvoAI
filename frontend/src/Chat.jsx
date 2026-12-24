@@ -4,6 +4,7 @@ import Media from './Media'
 import Camera from './Camera'
 import Call from './Call'
 import { encryptFor, readMessage } from './keys'
+import Body, { sendSecureFile } from './SecureMedia'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -140,27 +141,19 @@ export default function Chat({ user }) {
     upload(file)
   }
 
-  async function upload(file) {
+    async function upload(file) {
     setMenu(false)
-
     if (!file || !peer) return
-
-    if (file.size > 20 * 1024 * 1024) {
-      return setNotice('File must be under 20 MB')
-    }
-
+    if (file.size > 19 * 1024 * 1024) return setNotice('File must be under 19 MB')
     setNotice('Uploading...')
-
-    const form = new FormData()
-    form.append('file', file)
-
-    const res = await fetch(`/api/files/${encodeURIComponent(peer)}`, {
-      method: 'POST',
-      headers,
-      body: form,
-    })
-
-    setNotice(res.ok ? '' : 'Upload failed. This file type is not supported.')
+    try {
+      const info = await sendSecureFile(file, peer, user.token)
+      const secret = await encryptFor(user, peer, info)
+      socket.current.send(JSON.stringify({ type: 'message', to: peer, text: secret }))
+      setNotice('')
+    } catch {
+      setNotice('Could not send the file.')
+    }
   }
 
   const scrollDown = () =>
@@ -239,7 +232,7 @@ export default function Chat({ user }) {
                 }`}
               >
 
-                {!m.fileType && readMessage(user.username, m)}
+                {!m.fileType && <Body text={readMessage(user.username, m)} token={user.token} onLoad={scrollDown} />}
 
                 {m.fileType && (
                   <Media

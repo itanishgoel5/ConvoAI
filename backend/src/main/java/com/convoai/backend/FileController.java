@@ -1,10 +1,9 @@
 package com.convoai.backend;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.time.Instant;
-import java.util.UUID;
+import java.util.*;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -17,44 +16,48 @@ class FileController {
     private final AppUserRepository users;
     private final UserSessionRepository sessions;
     private final ChatMessageRepository messages;
+    private final AttachmentRepository attachments;
 
     FileController(AppUserRepository users, UserSessionRepository sessions,
-                   ChatMessageRepository messages) {
+                   ChatMessageRepository messages, AttachmentRepository attachments) {
         this.users = users;
         this.sessions = sessions;
         this.messages = messages;
+        this.attachments = attachments;
     }
 
-    @PostMapping("/api/files/{peer}")
-    @ResponseStatus(HttpStatus.CREATED)
-    void upload(@PathVariable("peer") String peer,
-                @RequestParam("file") MultipartFile file,
-                @RequestHeader("Authorization") String header) throws IOException {
-        Long me = userId(header);
-        AppUser other = users.findByUsername(peer)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        String type = detectType(file);
-
-        String name = UUID.randomUUID().toString();
+    @PostMapping("/api/secure-files/{peer}")
+    Map<String, String> upload(@PathVariable("peer") String peer,
+            @RequestParam("file") MultipartFile file,
+            @RequestHeader("Authorization") String header) throws IOException {
+        Attachment a = new Attachment();
+        a.senderId = userId(header);
+        a.recipientId = users.findByUsername(peer)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)).id;
+        a.id = UUID.randomUUID().toString();
         Files.createDirectories(folder);
         try (InputStream in = file.getInputStream()) {
-            Files.copy(in, folder.resolve(name));
+            Files.copy(in, folder.resolve(a.id));
         }
-
-        ChatMessage m = new ChatMessage();
-        m.senderId = me;
-        m.recipientId = other.id;
-                String original = String.valueOf(file.getOriginalFilename());
-        m.body = type.startsWith("application/")
-            ? original.substring(Math.max(0, original.length() - 100)) : "";
-        m.createdAt = Instant.now();
-        m.fileName = name;
-        m.fileType = type;
-        messages.save(m);
+        attachments.save(a);
+        return Map.of("id", a.id);
     }
 
+    @GetMapping("/api/secure-files/{id}")
+    ResponseEntity<FileSystemResource> download(@PathVariable("id") String id,
+            @RequestHeader("Authorization") String header) {
+        Long me = userId(header);
+        Attachment a = attachments.findById(id)
+            .filter(x -> x.senderId.equals(me) || x.recipientId.equals(me))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ResponseEntity.ok()
+            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .body(new FileSystemResource(folder.resolve(a.id)));
+    }
+
+    // Old files that were sent before encryption
     @GetMapping("/api/attachments/{id}")
-    ResponseEntity<FileSystemResource> download(@PathVariable("id") Long id,
+    ResponseEntity<FileSystemResource> old(@PathVariable("id") Long id,
             @RequestHeader("Authorization") String header) {
         Long me = userId(header);
         ChatMessage m = messages.findById(id)
@@ -71,23 +74,5 @@ class FileController {
             .filter(s -> s.expiresAt.isAfter(Instant.now()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED))
             .userId;
-    }
-
-    private static String detectType(MultipartFile file) throws IOException {
-        try (InputStream in = file.getInputStream()) {
-            String s = new String(in.readNBytes(12), StandardCharsets.ISO_8859_1);
-            if (s.startsWith("\u00ff\u00d8\u00ff")) return "image/jpeg";
-            if (s.startsWith("\u0089PNG")) return "image/png";
-            if (s.startsWith("GIF8")) return "image/gif";
-            if (s.startsWith("RIFF") && s.endsWith("WEBP")) return "image/webp";
-            if (s.startsWith("ftyp", 4)) return "video/mp4";
-            if (s.startsWith("\u001aE\u00df\u00a3")) return "video/webm";
-                        if (s.startsWith("%PDF")) return "application/pdf";
-            if (s.startsWith("PK\u0003\u0004")
-                    && String.valueOf(file.getOriginalFilename()).toLowerCase().endsWith(".docx")) {
-                return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            }
-        }
-        throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
 }
