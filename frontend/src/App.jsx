@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Chat from './Chat'
+import { publishKeys } from './keys'
 
 async function post(path, body) {
   const res = await fetch(path, {
@@ -19,8 +20,13 @@ async function post(path, body) {
 export default function App() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(() => JSON.parse(sessionStorage.getItem('user')))
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    sessionStorage.setItem('user', JSON.stringify(user))
+    if (user) publishKeys(user).catch(console.error)
+  }, [user])
 
   async function submit(action) {
     setMessage('')
@@ -37,7 +43,8 @@ export default function App() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-emerald-50 p-4">
-      <div className={`w-full ${user ? 'max-w-3xl' : 'max-w-sm'} space-y-3 rounded-xl bg-white p-6 text-gray-900 shadow`}>        <h1 className="text-2xl font-bold text-emerald-700">ConvoAI</h1>
+      <div className={`w-full ${user ? 'max-w-3xl' : 'max-w-sm'} space-y-3 rounded-xl bg-white p-6 text-gray-900 shadow`}>
+        <h1 className="text-2xl font-bold text-emerald-700">ConvoAI</h1>
         {user ? (
           <>
             <p>Welcome, {user.username}!</p>
