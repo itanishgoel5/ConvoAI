@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Media from './Media'
 import Camera from './Camera'
 import Call from './Call'
-
+import { encryptFor, readMessage } from './keys'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -116,18 +116,18 @@ export default function Chat({ user }) {
     }
   }
 
-  function send() {
+    async function send() {
     if (!peer || !text.trim() || socket.current.readyState !== WebSocket.OPEN) return
-
-    socket.current.send(JSON.stringify({
-      type: 'message',
-      to: peer,
-      text
-    }))
-
+    const plain = text
     setText('')
+    try {
+      const secret = await encryptFor(user, peer, plain)
+      socket.current.send(JSON.stringify({ type: 'message', to: peer, text: secret }))
+    } catch {
+      setText(plain)
+      setNotice('Could not encrypt. The other user must log in once first.')
+    }
   }
-
   const box = 'w-full rounded border border-gray-300 p-2'
 
   const shown = messages.filter(
@@ -239,7 +239,7 @@ export default function Chat({ user }) {
                 }`}
               >
 
-                {!m.fileType && m.text}
+                {!m.fileType && readMessage(user.username, m)}
 
                 {m.fileType && (
                   <Media

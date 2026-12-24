@@ -71,7 +71,7 @@ class ChatHandler extends TextWebSocketHandler {
             return;
         }
 
-        if (in.to() == null || in.text() == null || in.text().isBlank() || in.text().length() > 2000) return;
+        if (in.to() == null || in.text() == null || in.text().isBlank() || in.text().length() > 12000) return;
 
         AppUser recipient = users.findByUsername(in.to()).orElse(null);
         if (recipient == null) {
@@ -92,7 +92,10 @@ class ChatHandler extends TextWebSocketHandler {
             if (c.userId().equals(recipient.id) || c.userId().equals(me.userId())) send(c, out);
         }
     }
-
+    @Override
+    public void afterConnectionEstablished(WebSocketSession socket) {
+        socket.setTextMessageSizeLimit(65536);
+    }
     private void send(Client client, Outgoing out) {
         try {
             client.socket().sendMessage(new TextMessage(json.writeValueAsString(out)));
