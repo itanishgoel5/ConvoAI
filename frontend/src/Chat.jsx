@@ -5,6 +5,7 @@ import Camera from './Camera'
 import Call from './Call'
 import { encryptFor, readMessage } from './keys'
 import Body, { sendSecureFile } from './SecureMedia'
+import Summary from './Summary'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -211,7 +212,10 @@ export default function Chat({ user }) {
               ? presence.text
               : status}
         </p>
-
+        {peer && (
+          <Summary key={peer} token={user.token}
+            items={shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))} />
+        )}
         <div className="h-80 overflow-y-auto rounded bg-gray-50 p-2">
 
           {shown.map((m, i) => (

@@ -1,0 +1,47 @@
+package com.convoai.backend;
+
+import java.time.Instant;
+import java.util.*;
+import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+class AiController {
+    record Message(String sender, String text) {}
+    record Request(boolean consent, List<Message> messages) {}
+
+    private final UserSessionRepository sessions;
+    private final RestClient ai;
+
+    AiController(UserSessionRepository sessions) {
+        this.sessions = sessions;
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(200000);
+        this.ai = RestClient.builder().requestFactory(factory)
+            .baseUrl("http://127.0.0.1:8000").build();
+    }
+
+    @PostMapping("/api/ai/summarize")
+    ResponseEntity<String> summarize(@RequestBody Request request,
+            @RequestHeader("Authorization") String header) {
+        sessions.findById(LoginController.hash(header.replace("Bearer ", "")))
+            .filter(s -> s.expiresAt.isAfter(Instant.now()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        if (!request.consent() || request.messages() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        try {
+            String result = ai.post().uri("/ai/summarize")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("messages", request.messages()))
+                .retrieve().body(String.class);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(result);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
+}
