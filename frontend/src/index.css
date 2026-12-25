@@ -1,1 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+/* The app already uses "emerald" classes, so changing these recolours everything */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --color-emerald-50: #f3f1ff;
+  --color-emerald-100: #ebe7ff;
+  --color-emerald-200: #dbd5ff;
+  --color-emerald-300: #bfb3ff;
+  --color-emerald-600: #6d4aff;
+  --color-emerald-700: #5632e6;
+  --color-emerald-800: #4526bd;
+}
+
+/* Top bar */
+header {
+  background: linear-gradient(110deg, #1e1b4b, #5632e6 60%, #9d4edd);
+  box-shadow: 0 4px 20px rgb(86 50 230 / 0.25);
+}
+header b { font-weight: 800; letter-spacing: -0.02em; }
+
+/* Chat background */
+.overflow-y-auto.bg-gray-50 {
+  background-color: #f7f6fd;
+  background-image: radial-gradient(#d9d4f5 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Message bubbles */
+span.bg-emerald-200 {
+  background: linear-gradient(135deg, #6d4aff, #8b5cf6);
+  color: white;
+  border-bottom-right-radius: 6px;
+}
+span.bg-emerald-200 small,
+span.bg-emerald-200 .text-gray-500 { color: rgb(255 255 255 / 0.75); }
+.overflow-y-auto span.bg-white.shadow {
+  border-bottom-left-radius: 6px;
+  box-shadow: 0 2px 10px rgb(30 27 75 / 0.08);
+}
+
+/* Login screen */
+main {
+  background:
+    radial-gradient(at 15% 20%, #7c5cff 0, transparent 45%),
+    radial-gradient(at 85% 80%, #d946ef 0, transparent 45%),
+    #15123a !important;
+}
+main > div {
+  background: rgb(255 255 255 / 0.95);
+  border-radius: 28px;
+  padding: 2.25rem;
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
+}
+main h1 {
+  font-weight: 800;
+  background: linear-gradient(90deg, #5632e6, #c026d3);
+  background-clip: text;
+  color: transparent;
+}
+
+/* Small touches */
+button { transition: transform 0.15s, filter 0.15s; cursor: pointer; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+button:active:not(:disabled) { transform: scale(0.96); }
+input:focus { outline: 2px solid #8b6dff; outline-offset: 1px; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #cfc8f5; border-radius: 9px; }

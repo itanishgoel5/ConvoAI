@@ -8,4 +8,5 @@ interface AppUserRepository extends JpaRepository<AppUser, Long> {
     boolean existsByUsername(String username);
     Optional<AppUser> findByUsername(String username);
     List<AppUser> findTop10ByUsernameStartingWith(String prefix);
+        boolean existsByEmail(String email);
 }

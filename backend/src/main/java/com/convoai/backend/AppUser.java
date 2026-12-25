@@ -11,4 +11,7 @@ class AppUser {
     String username;
     @Column(name = "password_hash")
     String passwordHash;
+        @Column(name = "display_name")
+    String displayName;
+    String email;
 }

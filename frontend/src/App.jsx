@@ -7,7 +7,7 @@ import PrivacyReceipts from './Privacy'
 import { publishKeys } from './keys'
 import GroupCall from './GroupCall'
 import ProfileEditor from './Profile'
-
+import Auth from './Auth'
 export default function App() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -75,62 +75,7 @@ export default function App() {
   const box =
     'w-full rounded-full border border-gray-300 px-4 py-3'
 
-  if (!user) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-emerald-50 p-4 text-gray-900">
-        <div className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-6 shadow">
-
-          <h1 className="text-center text-3xl font-bold text-emerald-700">
-            ConvoAI
-          </h1>
-
-          <p className="text-center text-gray-500">
-            Private chat with smart help
-          </p>
-
-          <input
-            className={box}
-            placeholder="Your name"
-            autoCapitalize="none"
-            value={username}
-            onChange={(e) =>
-              setUsername(e.target.value.toLowerCase().trim())
-            }
-          />
-
-          <input
-            className={box}
-            placeholder="Password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) =>
-              e.key === 'Enter' && submit('login')
-            }
-          />
-
-          <button
-            className="w-full rounded-full bg-emerald-600 py-3 text-white"
-            onClick={() => submit('login')}
-          >
-            Log in
-          </button>
-
-          <button
-            className="w-full py-2 text-emerald-700"
-            onClick={() => submit('register')}
-          >
-            Create new account
-          </button>
-
-          <p className="text-center text-sm text-red-600">
-            {message}
-          </p>
-
-        </div>
-      </main>
-    )
-  }
+    if (!user) return <Auth onLogin={setUser} />
 
   return (
     <div className="flex h-dvh flex-col bg-white text-gray-900">

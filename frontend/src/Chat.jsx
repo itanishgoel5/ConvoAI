@@ -80,7 +80,7 @@ export default function Chat({ user }) {
   }, [user.token])
 
   useEffect(() => {
-    fetch(`/api/users?q=${encodeURIComponent(query)}`, { headers })
+      fetch(query ? `/api/users?q=${encodeURIComponent(query)}` : '/api/contacts', { headers })
       .then((res) => (res.ok ? res.json() : []))
       .then(setPeople)
   }, [query, user.token])
@@ -331,7 +331,7 @@ export default function Chat({ user }) {
       >
         <input
           className="m-2 rounded-full bg-gray-100 px-4 py-2"
-          placeholder="🔍 Search friends"
+          placeholder="🔍 Type exact username friends"
           value={query}
           onChange={(e) =>
             setQuery(e.target.value.toLowerCase().trim())
