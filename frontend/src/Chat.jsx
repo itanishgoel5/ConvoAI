@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'
 import Media from './Media'
 import Camera from './Camera'
@@ -24,18 +25,24 @@ export default function Chat({ user }) {
   const [camera, setCamera] = useState(false)
   const [translate, setTranslate] = useState(null)
   const [ai, setAi] = useState(false)
+  const [unread, setUnread] = useState({})
+  const previous = useRef(null)
   const socket = useRef(null)
   const timer = useRef(null)
   const lastTyping = useRef(0)
   const bottom = useRef(null)
+
   const headers = { Authorization: `Bearer ${user.token}` }
 
   useEffect(() => {
     const ws = new WebSocket(`ws://${window.location.host}/ws`)
     socket.current = ws
+
     ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: user.token }))
+
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data)
+
       if (data.type === 'error') setNotice(data.text)
       else if (data.type === 'presence') setPresence(data)
       else if (data.type === 'typing') {
@@ -47,7 +54,9 @@ export default function Chat({ user }) {
         setMessages((old) => [...old, data])
       }
     }
+
     ws.onclose = () => setStatus('Connection lost. Please log in again.')
+
     return () => {
       ws.onclose = null
       ws.close()
@@ -65,19 +74,27 @@ export default function Chat({ user }) {
     setMenu(false)
     setCamera(false)
     setNotice('')
+
     if (!peer) return
+
     let active = true
+
     const load = () => {
       const seen = document.visibilityState === 'visible'
+
       fetch(`/api/messages/${encodeURIComponent(peer)}?seen=${seen}`, { headers })
         .then((res) => (res.ok ? res.json() : null))
         .then((history) => active && history && setMessages(history))
+
       if (socket.current.readyState === WebSocket.OPEN) {
         socket.current.send(JSON.stringify({ type: 'presence', to: peer }))
       }
     }
+
     load()
+
     const id = setInterval(load, 3000)
+
     return () => {
       active = false
       clearInterval(id)
@@ -88,11 +105,46 @@ export default function Chat({ user }) {
     bottom.current?.scrollIntoView({ block: 'nearest' })
   }, [messages.at(-1)?.at, peer])
 
-  const scrollDown = () => bottom.current?.scrollIntoView({ block: 'nearest' })
+  useEffect(() => {
+    const check = async () => {
+      if (peer && document.visibilityState === 'visible') {
+        await fetch(`/api/unread/${encodeURIComponent(peer)}`, {
+          method: 'POST',
+          headers
+        })
+      }
+
+      const res = await fetch('/api/unread', { headers })
+
+      if (!res.ok) return
+      const counts = await res.json()
+      if (previous.current && !document.hasFocus() && window.Notification?.permission === 'granted') {
+        for (const name in counts) {
+          if (counts[name] > (previous.current[name] || 0)) {
+            new Notification('ConvoAI', { body: `New message from ${name}`, tag: name })
+          }
+        }
+      }
+      previous.current = counts
+      setUnread(counts)    }
+
+    check().catch(() => {})
+
+    const id = setInterval(() => check().catch(() => {}), 3000)
+
+    return () => clearInterval(id)
+  }, [peer, user.token])
+
+  const scrollDown = () =>
+    bottom.current?.scrollIntoView({ block: 'nearest' })
 
   function handleTyping(value) {
     setText(value)
-    if (socket.current.readyState === WebSocket.OPEN && Date.now() - lastTyping.current > 1000) {
+
+    if (
+      socket.current.readyState === WebSocket.OPEN &&
+      Date.now() - lastTyping.current > 1000
+    ) {
       lastTyping.current = Date.now()
       socket.current.send(JSON.stringify({ type: 'typing', to: peer }))
     }
@@ -100,13 +152,19 @@ export default function Chat({ user }) {
 
   async function sendSecret(plain) {
     const secret = await encryptFor(user, peer, plain)
-    socket.current.send(JSON.stringify({ type: 'message', to: peer, text: secret }))
+    socket.current.send(JSON.stringify({
+      type: 'message',
+      to: peer,
+      text: secret
+    }))
   }
 
   async function send() {
     if (!text.trim() || socket.current.readyState !== WebSocket.OPEN) return
+
     const plain = text
     setText('')
+
     try {
       await sendSecret(plain)
     } catch {
@@ -117,9 +175,15 @@ export default function Chat({ user }) {
 
   async function upload(file) {
     setMenu(false)
+
     if (!file || !peer) return
-    if (file.size > 19 * 1024 * 1024) return setNotice('File is too big (maximum 19 MB).')
+
+    if (file.size > 19 * 1024 * 1024) {
+      return setNotice('File is too big (maximum 19 MB).')
+    }
+
     setNotice('Sending file...')
+
     try {
       await sendSecret(await sendSecureFile(file, peer, user.token))
       setNotice('')
@@ -134,12 +198,29 @@ export default function Chat({ user }) {
     upload(file)
   }
 
-  const shown = messages.filter((m) => m.from === peer || m.to === peer)
+  const shown = messages.filter(
+    (m) => m.from === peer || m.to === peer
+  )
+
   const aiItems = peer
-    ? shown.filter((m) => !m.fileType).map((m) => ({ sender: m.from, text: readMessage(user.username, m) }))
+    ? shown
+        .filter((m) => !m.fileType)
+        .map((m) => ({
+          sender: m.from,
+          text: readMessage(user.username, m)
+        }))
     : []
-  const subtitle = status || (typing === peer ? 'typing...' : presence.from === peer ? presence.text : '')
-  const option = 'block w-full cursor-pointer rounded p-3 text-left hover:bg-gray-100'
+
+  const subtitle =
+    status ||
+    (typing === peer
+      ? 'typing...'
+      : presence.from === peer
+        ? presence.text
+        : '')
+
+  const option =
+    'block w-full cursor-pointer rounded p-3 text-left hover:bg-gray-100'
 
   return (
     <div className="relative flex min-h-0 flex-1">
@@ -147,100 +228,279 @@ export default function Chat({ user }) {
         <Call user={user} peer={peer} />
       </div>
 
-      <aside className={`${peer ? 'hidden sm:flex' : 'flex'} w-full flex-col border-r border-gray-200 sm:w-72`}>
-        <input className="m-2 rounded-full bg-gray-100 px-4 py-2" placeholder="🔍 Search friends" value={query}
-          onChange={(e) => setQuery(e.target.value.toLowerCase().trim())} />
+      <aside
+        className={`${
+          peer ? 'hidden sm:flex' : 'flex'
+        } w-full flex-col border-r border-gray-200 sm:w-72`}
+      >
+        <input
+          className="m-2 rounded-full bg-gray-100 px-4 py-2"
+          placeholder="🔍 Search friends"
+          value={query}
+          onChange={(e) =>
+            setQuery(e.target.value.toLowerCase().trim())
+          }
+        />
+
         <div className="overflow-y-auto">
-          {people.map((p) => (
-            <button key={p} onClick={() => setPeer(p)}
-              className={`flex w-full items-center gap-3 p-3 text-left ${p === peer ? 'bg-emerald-50' : 'hover:bg-gray-50'}`}>
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-lg uppercase text-white">{p[0]}</span>
+          {[...new Set([
+            ...(query ? [] : Object.keys(unread)),
+            ...people
+          ])].map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeer(p)}
+              className={`flex w-full items-center gap-3 p-3 text-left ${
+                p === peer
+                  ? 'bg-emerald-50'
+                  : 'hover:bg-gray-50'
+              }`}
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-lg uppercase text-white">
+                {p[0]}
+              </span>
+
               <b>{p}</b>
+
+              {unread[p] > 0 && (
+                <span className="ml-auto rounded-full bg-emerald-600 px-2 text-sm text-white">
+                  {unread[p]}
+                </span>
+              )}
             </button>
           ))}
         </div>
       </aside>
 
-      <section className={`${peer ? 'flex' : 'hidden sm:flex'} min-w-0 flex-1 flex-col`}>
+      <section
+        className={`${
+          peer ? 'flex' : 'hidden sm:flex'
+        } min-w-0 flex-1 flex-col`}
+      >
         {!peer ? (
-          <p className="m-auto text-gray-500">Choose a friend to start chatting</p>
+          <p className="m-auto text-gray-500">
+            Choose a friend to start chatting
+          </p>
         ) : (
           <>
             <div className="flex items-center gap-2 border-b border-gray-200 py-2 pl-2 pr-16">
-              <button aria-label="Back" className="px-2 text-2xl sm:hidden" onClick={() => setPeer('')}>←</button>
+              <button
+                aria-label="Back"
+                className="px-2 text-2xl sm:hidden"
+                onClick={() => setPeer('')}
+              >
+                ←
+              </button>
+
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{peer}</p>
-                <p className="truncate text-xs text-gray-500">{subtitle}</p>
+                <p className="truncate text-xs text-gray-500">
+                  {subtitle}
+                </p>
               </div>
-              <TranslateButton language={translate?.peer === peer ? translate.language : ''}
+
+              <TranslateButton
+                language={
+                  translate?.peer === peer ? translate.language : ''
+                }
                 onOff={() => setTranslate(null)}
-                onSelect={(language) => setTranslate({
-                  peer, language,
-                  since: shown.filter((m) => m.from === peer).slice(-5)[0]?.at || new Date().toISOString(),
-                })} />
-              <button aria-label="AI help" onClick={() => setAi(!ai)}
-                className={`h-10 w-10 shrink-0 rounded-full ${ai ? 'bg-emerald-600' : 'bg-emerald-50'}`}>✨</button>
+                onSelect={(language) =>
+                  setTranslate({
+                    peer,
+                    language,
+                    since:
+                      shown.filter((m) => m.from === peer).slice(-5)[0]?.at ||
+                      new Date().toISOString()
+                  })
+                }
+              />
+
+              <button
+                aria-label="AI help"
+                onClick={() => setAi(!ai)}
+                className={`h-10 w-10 shrink-0 rounded-full ${
+                  ai ? 'bg-emerald-600' : 'bg-emerald-50'
+                }`}
+              >
+                ✨
+              </button>
             </div>
 
             {ai && (
               <div className="max-h-[45%] space-y-3 overflow-y-auto border-b border-emerald-200 bg-emerald-50 p-3">
-                <Summary key={`summary-${peer}`} items={aiItems} token={user.token} me={user.username} />
-                <SmartReply key={`reply-${peer}`} items={aiItems} me={user.username} token={user.token}
-                  onPick={(reply) => { setText(reply); setAi(false) }} />
-                <AskChat key={`ask-${peer}`} items={aiItems} token={user.token} />
+                <Summary
+                  key={`summary-${peer}`}
+                  items={aiItems}
+                  token={user.token}
+                  me={user.username}
+                />
+
+                <SmartReply
+                  key={`reply-${peer}`}
+                  items={aiItems}
+                  me={user.username}
+                  token={user.token}
+                  onPick={(reply) => {
+                    setText(reply)
+                    setAi(false)
+                  }}
+                />
+
+                <AskChat
+                  key={`ask-${peer}`}
+                  items={aiItems}
+                  token={user.token}
+                />
               </div>
             )}
 
             <div className="flex-1 overflow-y-auto bg-gray-50 p-3">
               {shown.map((m, i) => {
                 const mine = m.from === user.username
-                const body = m.fileType ? '' : readMessage(user.username, m)
-                const canTranslate = translate?.peer === peer && !mine && body && !body.startsWith('\u0001')
-                  && !body.startsWith('🔒') && new Date(m.at) >= new Date(translate.since)
+                const body = m.fileType
+                  ? ''
+                  : readMessage(user.username, m)
+
+                const canTranslate =
+                  translate?.peer === peer &&
+                  !mine &&
+                  body &&
+                  !body.startsWith('\u0001') &&
+                  !body.startsWith('🔒') &&
+                  new Date(m.at) >= new Date(translate.since)
+
                 return (
-                  <div key={i} className={`mb-2 flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                    <span className={`max-w-[80%] break-words rounded-2xl px-3 py-2 ${mine ? 'bg-emerald-200' : 'bg-white shadow'}`}>
-                      {m.fileType
-                        ? <Media id={m.id} type={m.fileType} name={m.text} token={user.token} onLoad={scrollDown} />
-                        : <Body text={body} token={user.token} onLoad={scrollDown} />}
-                      {canTranslate && (
-                        <Translated key={translate.language + m.text} language={translate.language}
-                          token={user.token} text={body} onDone={scrollDown} />
+                  <div
+                    key={i}
+                    className={`mb-2 flex ${
+                      mine ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    <span
+                      className={`max-w-[80%] break-words rounded-2xl px-3 py-2 ${
+                        mine
+                          ? 'bg-emerald-200'
+                          : 'bg-white shadow'
+                      }`}
+                    >
+                      {m.fileType ? (
+                        <Media
+                          id={m.id}
+                          type={m.fileType}
+                          name={m.text}
+                          token={user.token}
+                          onLoad={scrollDown}
+                        />
+                      ) : (
+                        <Body
+                          text={body}
+                          token={user.token}
+                          onLoad={scrollDown}
+                        />
                       )}
+
+                      {canTranslate && (
+                        <Translated
+                          key={translate.language + m.text}
+                          language={translate.language}
+                          token={user.token}
+                          text={body}
+                          onDone={scrollDown}
+                        />
+                      )}
+
                       <small className="ml-2 text-xs text-gray-500">
-                        {m.at && new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {m.at &&
+                          new Date(m.at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
                         {mine && (m.read ? ' ✓✓' : ' ✓')}
                       </small>
                     </span>
                   </div>
                 )
               })}
+
               <div ref={bottom} />
             </div>
 
-            {camera && <Camera onPhoto={upload} onClose={() => setCamera(false)} />}
-            {notice && <p className="px-3 text-sm text-gray-600">{notice}</p>}
+            {camera && (
+              <Camera
+                onPhoto={upload}
+                onClose={() => setCamera(false)}
+              />
+            )}
+
+            {notice && (
+              <p className="px-3 text-sm text-gray-600">
+                {notice}
+              </p>
+            )}
+
             <div className="relative flex items-center gap-2 p-2">
               {menu && (
                 <div className="absolute bottom-14 left-2 w-44 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
-                  <label className={option}>🖼️ Photo or video
-                    <input type="file" accept="image/*,video/mp4,video/webm" hidden onChange={sendFile} />
+                  <label className={option}>
+                    🖼️ Photo or video
+                    <input
+                      type="file"
+                      accept="image/*,video/mp4,video/webm"
+                      hidden
+                      onChange={sendFile}
+                    />
                   </label>
-                  <label className={option}>📄 Document
-                    <input type="file" accept=".pdf,.docx" hidden onChange={sendFile} />
+
+                  <label className={option}>
+                    📄 Document
+                    <input
+                      type="file"
+                      accept=".pdf,.docx"
+                      hidden
+                      onChange={sendFile}
+                    />
                   </label>
-                  <button type="button" className={option}
-                    onClick={() => { setCamera(true); setMenu(false) }}>📷 Camera</button>
+
+                  <button
+                    type="button"
+                    className={option}
+                    onClick={() => {
+                      setCamera(true)
+                      setMenu(false)
+                    }}
+                  >
+                    📷 Camera
+                  </button>
                 </div>
               )}
-              <button aria-label="Attach" onClick={() => setMenu(!menu)}
-                className="h-10 w-10 shrink-0 rounded-full bg-gray-100 text-2xl">+</button>
-              <input className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2" placeholder="Message"
-                value={text} maxLength={2000} onChange={(e) => handleTyping(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && send()} />
-              {text.trim()
-                ? <button className="rounded-full bg-emerald-600 px-4 py-2 text-white" onClick={send}>Send</button>
-                : <VoiceRecorder key={peer} onRecord={upload} />}
+
+              <button
+                aria-label="Attach"
+                onClick={() => setMenu(!menu)}
+                className="h-10 w-10 shrink-0 rounded-full bg-gray-100 text-2xl"
+              >
+                +
+              </button>
+
+              <input
+                className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2"
+                placeholder="Message"
+                value={text}
+                maxLength={2000}
+                onChange={(e) => handleTyping(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && send()}
+              />
+
+              {text.trim() ? (
+                <button
+                  className="rounded-full bg-emerald-600 px-4 py-2 text-white"
+                  onClick={send}
+                >
+                  Send
+                </button>
+              ) : (
+                <VoiceRecorder key={peer} onRecord={upload} />
+              )}
             </div>
           </>
         )}

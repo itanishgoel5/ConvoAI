@@ -67,6 +67,14 @@ export default function App() {
           <p className="font-semibold">{user.username}</p>
           <TaskBoard me={user.username} />
           <PrivacyReceipts />
+
+                    <button className="w-full rounded-full border border-gray-300 py-2"
+            onClick={async () => {
+              const answer = await window.Notification?.requestPermission()
+              alert(answer === 'granted' ? 'Notifications are on' : 'Notifications are blocked in this browser')
+            }}>
+            🔔 Turn on notifications
+          </button>
           <button className="w-full rounded-full border border-gray-300 py-2 text-red-600"
             onClick={() => { setMenu(false); setUser(null) }}>Log out</button>
         </div>
