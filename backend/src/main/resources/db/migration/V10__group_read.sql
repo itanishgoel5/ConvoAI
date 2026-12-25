@@ -1,0 +1,1 @@
+ALTER TABLE group_messages ADD COLUMN read_at TIMESTAMPTZ;

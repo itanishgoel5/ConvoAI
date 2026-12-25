@@ -109,6 +109,7 @@ export default function Call({ user, peer }) {
     socket.onmessage = async (e) => {
       const { from, text } = JSON.parse(e.data)
       const signal = JSON.parse(text)
+            if (signal.kind.startsWith('g-')) return
       if (signal.kind === 'offer') {
         if (current.current) return send(from, { kind: 'end' })
         setNotice('')

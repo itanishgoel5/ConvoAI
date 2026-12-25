@@ -10,7 +10,8 @@ import AskChat from './AskChat'
 import VoiceRecorder from './VoiceRecorder'
 import { TranslateButton, Translated } from './Translate'
 import { encryptFor, readMessage } from './keys'
-
+import { GroupList, GroupChat } from './Groups'
+import { Avatar, Name } from './Profile'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -29,6 +30,7 @@ export default function Chat({ user }) {
   const [selected, setSelected] = useState(null)
   const [reply, setReply] = useState(null)
   const [emoji, setEmoji] = useState(false)
+  const [group, setGroup] = useState(null)
   const previous = useRef(null)
   const socket = useRef(null)
   const timer = useRef(null)
@@ -324,8 +326,7 @@ export default function Chat({ user }) {
 
       {/* Friends list */}
       <aside
-        className={`${
-          peer ? 'hidden sm:flex' : 'flex'
+        className={`${peer || group ? 'hidden sm:flex' : 'flex'
         } w-full flex-col border-r border-gray-200 sm:w-72`}
       >
         <input
@@ -336,7 +337,7 @@ export default function Chat({ user }) {
             setQuery(e.target.value.toLowerCase().trim())
           }
         />
-
+        <GroupList user={user} activeId={group?.id} onOpen={(g) => { setPeer(''); setGroup(g) }} />
         <div className="overflow-y-auto">
           {[...new Set([
             ...(query ? [] : Object.keys(unread)),
@@ -344,18 +345,16 @@ export default function Chat({ user }) {
           ])].map((p) => (
             <button
               key={p}
-              onClick={() => setPeer(p)}
+              onClick={() => { setGroup(null); setPeer(p) }}
               className={`flex w-full items-center gap-3 p-3 text-left ${
                 p === peer
                   ? 'bg-emerald-50'
                   : 'hover:bg-gray-50'
               }`}
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-lg uppercase text-white">
-                {p[0]}
-              </span>
+                           <Avatar username={p} token={user.token} />
 
-              <b>{p}</b>
+                            <b><Name username={p} token={user.token} /></b>
 
               {unread[p] > 0 && (
                 <span className="ml-auto rounded-full bg-emerald-600 px-2 text-sm text-white">
@@ -369,11 +368,10 @@ export default function Chat({ user }) {
 
       {/* Chat section */}
       <section
-        className={`${
-          peer ? 'flex' : 'hidden sm:flex'
+        className={`${peer || group ? 'flex' : 'hidden sm:flex'
         } min-w-0 flex-1 flex-col`}
       >
-        {!peer ? (
+                {group ? <GroupChat key={group.id} user={user} group={group} onBack={() => setGroup(null)} /> : !peer ? (
           <p className="m-auto text-gray-500">
             Choose a friend to start chatting
           </p>
@@ -449,9 +447,7 @@ export default function Chat({ user }) {
               </button>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">
-                  {peer}
-                </p>
+                               <p className="truncate font-semibold"><Name key={peer} username={peer} token={user.token} /></p>
 
                 <p className="truncate text-xs text-gray-500">
                   {subtitle}
