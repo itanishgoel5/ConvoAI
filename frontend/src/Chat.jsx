@@ -26,6 +26,8 @@ export default function Chat({ user }) {
   const [translate, setTranslate] = useState(null)
   const [ai, setAi] = useState(false)
   const [unread, setUnread] = useState({})
+  const [selected, setSelected] = useState(null)
+
   const previous = useRef(null)
   const socket = useRef(null)
   const timer = useRef(null)
@@ -38,7 +40,10 @@ export default function Chat({ user }) {
     const ws = new WebSocket(`ws://${window.location.host}/ws`)
     socket.current = ws
 
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: user.token }))
+    ws.onopen = () => ws.send(JSON.stringify({
+      type: 'auth',
+      token: user.token
+    }))
 
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data)
@@ -74,6 +79,7 @@ export default function Chat({ user }) {
     setMenu(false)
     setCamera(false)
     setNotice('')
+    setSelected(null)
 
     if (!peer) return
 
@@ -86,8 +92,11 @@ export default function Chat({ user }) {
         .then((res) => (res.ok ? res.json() : null))
         .then((history) => active && history && setMessages(history))
 
-      if (socket.current.readyState === WebSocket.OPEN) {
-        socket.current.send(JSON.stringify({ type: 'presence', to: peer }))
+      if (socket.current?.readyState === WebSocket.OPEN) {
+        socket.current.send(JSON.stringify({
+          type: 'presence',
+          to: peer
+        }))
       }
     }
 
@@ -117,16 +126,27 @@ export default function Chat({ user }) {
       const res = await fetch('/api/unread', { headers })
 
       if (!res.ok) return
+
       const counts = await res.json()
-      if (previous.current && !document.hasFocus() && window.Notification?.permission === 'granted') {
+
+      if (
+        previous.current &&
+        !document.hasFocus() &&
+        window.Notification?.permission === 'granted'
+      ) {
         for (const name in counts) {
           if (counts[name] > (previous.current[name] || 0)) {
-            new Notification('ConvoAI', { body: `New message from ${name}`, tag: name })
+            new Notification('ConvoAI', {
+              body: `New message from ${name}`,
+              tag: name
+            })
           }
         }
       }
+
       previous.current = counts
-      setUnread(counts)    }
+      setUnread(counts)
+    }
 
     check().catch(() => {})
 
@@ -142,16 +162,20 @@ export default function Chat({ user }) {
     setText(value)
 
     if (
-      socket.current.readyState === WebSocket.OPEN &&
+      socket.current?.readyState === WebSocket.OPEN &&
       Date.now() - lastTyping.current > 1000
     ) {
       lastTyping.current = Date.now()
-      socket.current.send(JSON.stringify({ type: 'typing', to: peer }))
+      socket.current.send(JSON.stringify({
+        type: 'typing',
+        to: peer
+      }))
     }
   }
 
   async function sendSecret(plain) {
     const secret = await encryptFor(user, peer, plain)
+
     socket.current.send(JSON.stringify({
       type: 'message',
       to: peer,
@@ -160,7 +184,7 @@ export default function Chat({ user }) {
   }
 
   async function send() {
-    if (!text.trim() || socket.current.readyState !== WebSocket.OPEN) return
+    if (!text.trim() || socket.current?.readyState !== WebSocket.OPEN) return
 
     const plain = text
     setText('')
@@ -189,6 +213,38 @@ export default function Chat({ user }) {
       setNotice('')
     } catch {
       setNotice('File not sent. Please try again.')
+    }
+  }
+
+  async function remove(id) {
+    if (!window.confirm('Delete this message for everyone?')) return false
+
+    try {
+      const res = await fetch(`/api/messages/${id}`, {
+        method: 'DELETE',
+        headers
+      })
+
+      if (res.ok) {
+        setMessages((old) => old.filter((m) => m.id !== id))
+        return true
+      }
+
+      setNotice('Could not delete. Please try again.')
+      return false
+    } catch {
+      setNotice('Could not delete. Please try again.')
+      return false
+    }
+  }
+
+  async function deleteSelected() {
+    if (!selected) return
+
+    const deleted = await remove(selected)
+
+    if (deleted) {
+      setSelected(null)
     }
   }
 
@@ -283,7 +339,33 @@ export default function Chat({ user }) {
           </p>
         ) : (
           <>
-            <div className="flex items-center gap-2 border-b border-gray-200 py-2 pl-2 pr-16">
+            {/* Chat header and selection delete bar */}
+            <div className="relative flex items-center gap-2 border-b border-gray-200 py-2 pl-2 pr-16">
+
+              {shown.some((m) => m.id === selected) && (
+                <div className="absolute inset-0 z-30 flex items-center justify-between bg-emerald-700 px-3 text-white">
+
+                  <button
+                    aria-label="Cancel"
+                    className="text-2xl"
+                    onClick={() => setSelected(null)}
+                  >
+                    ←
+                  </button>
+
+                  <b>1 selected</b>
+
+                  <button
+                    aria-label="Delete"
+                    className="text-2xl"
+                    onClick={deleteSelected}
+                  >
+                    🗑️
+                  </button>
+
+                </div>
+              )}
+
               <button
                 aria-label="Back"
                 className="px-2 text-2xl sm:hidden"
@@ -326,6 +408,7 @@ export default function Chat({ user }) {
               </button>
             </div>
 
+            {/* AI features */}
             {ai && (
               <div className="max-h-[45%] space-y-3 overflow-y-auto border-b border-emerald-200 bg-emerald-50 p-3">
                 <Summary
@@ -354,9 +437,11 @@ export default function Chat({ user }) {
               </div>
             )}
 
+            {/* Messages */}
             <div className="flex-1 overflow-y-auto bg-gray-50 p-3">
               {shown.map((m, i) => {
                 const mine = m.from === user.username
+
                 const body = m.fileType
                   ? ''
                   : readMessage(user.username, m)
@@ -371,16 +456,31 @@ export default function Chat({ user }) {
 
                 return (
                   <div
-                    key={i}
+                    key={m.id || i}
                     className={`mb-2 flex ${
                       mine ? 'justify-end' : 'justify-start'
                     }`}
                   >
                     <span
+                      onClick={(e) => {
+                        if (
+                          mine &&
+                          m.id &&
+                          !e.target.closest('button, a, audio, video')
+                        ) {
+                          setSelected(
+                            selected === m.id ? null : m.id
+                          )
+                        }
+                      }}
                       className={`max-w-[80%] break-words rounded-2xl px-3 py-2 ${
                         mine
-                          ? 'bg-emerald-200'
+                          ? 'cursor-pointer bg-emerald-200'
                           : 'bg-white shadow'
+                      } ${
+                        selected === m.id && m.id
+                          ? 'ring-2 ring-emerald-700'
+                          : ''
                       }`}
                     >
                       {m.fileType ? (
@@ -415,6 +515,7 @@ export default function Chat({ user }) {
                             hour: '2-digit',
                             minute: '2-digit'
                           })}
+
                         {mine && (m.read ? ' ✓✓' : ' ✓')}
                       </small>
                     </span>
@@ -425,6 +526,7 @@ export default function Chat({ user }) {
               <div ref={bottom} />
             </div>
 
+            {/* Camera */}
             {camera && (
               <Camera
                 onPhoto={upload}
@@ -432,15 +534,19 @@ export default function Chat({ user }) {
               />
             )}
 
+            {/* Notice */}
             {notice && (
               <p className="px-3 text-sm text-gray-600">
                 {notice}
               </p>
             )}
 
+            {/* Message input */}
             <div className="relative flex items-center gap-2 p-2">
+
               {menu && (
                 <div className="absolute bottom-14 left-2 w-44 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
+
                   <label className={option}>
                     🖼️ Photo or video
                     <input
