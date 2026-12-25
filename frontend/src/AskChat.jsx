@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { aiFetch } from './Privacy'
+import { aiFetch, aiAllowed } from './Privacy'
 export default function AskChat({ items, token }) {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState(null)
@@ -12,7 +12,7 @@ export default function AskChat({ items, token }) {
       .slice(-30)
       .map((m) => ({ sender: m.sender, text: m.text.slice(0, 2000) }))
     if (!question.trim() || !sent.length) return
-    if (!window.confirm(`Send your question and the last ${sent.length} messages through the ConvoAI server to its local AI?`)) return
+    if (!aiAllowed()) return
     setBusy(true)
     setError('')
     setResult(null)
