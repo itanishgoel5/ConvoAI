@@ -27,6 +27,7 @@ export default function Chat({ user }) {
   const [ai, setAi] = useState(false)
   const [unread, setUnread] = useState({})
   const [selected, setSelected] = useState(null)
+  const [reply, setReply] = useState(null)
 
   const previous = useRef(null)
   const socket = useRef(null)
@@ -34,23 +35,29 @@ export default function Chat({ user }) {
   const lastTyping = useRef(0)
   const bottom = useRef(null)
 
-  const headers = { Authorization: `Bearer ${user.token}` }
+  const headers = {
+    Authorization: `Bearer ${user.token}`
+  }
 
   useEffect(() => {
     const ws = new WebSocket(`ws://${window.location.host}/ws`)
     socket.current = ws
 
-    ws.onopen = () => ws.send(JSON.stringify({
-      type: 'auth',
-      token: user.token
-    }))
+    ws.onopen = () => {
+      ws.send(JSON.stringify({
+        type: 'auth',
+        token: user.token
+      }))
+    }
 
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data)
 
-      if (data.type === 'error') setNotice(data.text)
-      else if (data.type === 'presence') setPresence(data)
-      else if (data.type === 'typing') {
+      if (data.type === 'error') {
+        setNotice(data.text)
+      } else if (data.type === 'presence') {
+        setPresence(data)
+      } else if (data.type === 'typing') {
         setTyping(data.from)
         clearTimeout(timer.current)
         timer.current = setTimeout(() => setTyping(''), 2000)
@@ -60,7 +67,9 @@ export default function Chat({ user }) {
       }
     }
 
-    ws.onclose = () => setStatus('Connection lost. Please log in again.')
+    ws.onclose = () => {
+      setStatus('Connection lost. Please log in again.')
+    }
 
     return () => {
       ws.onclose = null
@@ -80,6 +89,7 @@ export default function Chat({ user }) {
     setCamera(false)
     setNotice('')
     setSelected(null)
+    setReply(null)
 
     if (!peer) return
 
@@ -88,9 +98,13 @@ export default function Chat({ user }) {
     const load = () => {
       const seen = document.visibilityState === 'visible'
 
-      fetch(`/api/messages/${encodeURIComponent(peer)}?seen=${seen}`, { headers })
+      fetch(`/api/messages/${encodeURIComponent(peer)}?seen=${seen}`, {
+        headers
+      })
         .then((res) => (res.ok ? res.json() : null))
-        .then((history) => active && history && setMessages(history))
+        .then((history) => {
+          if (active && history) setMessages(history)
+        })
 
       if (socket.current?.readyState === WebSocket.OPEN) {
         socket.current.send(JSON.stringify({
@@ -111,7 +125,9 @@ export default function Chat({ user }) {
   }, [peer, user.token])
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'nearest' })
+    bottom.current?.scrollIntoView({
+      block: 'nearest'
+    })
   }, [messages.at(-1)?.at, peer])
 
   useEffect(() => {
@@ -150,13 +166,17 @@ export default function Chat({ user }) {
 
     check().catch(() => {})
 
-    const id = setInterval(() => check().catch(() => {}), 3000)
+    const id = setInterval(() => {
+      check().catch(() => {})
+    }, 3000)
 
     return () => clearInterval(id)
   }, [peer, user.token])
 
   const scrollDown = () =>
-    bottom.current?.scrollIntoView({ block: 'nearest' })
+    bottom.current?.scrollIntoView({
+      block: 'nearest'
+    })
 
   function handleTyping(value) {
     setText(value)
@@ -166,6 +186,7 @@ export default function Chat({ user }) {
       Date.now() - lastTyping.current > 1000
     ) {
       lastTyping.current = Date.now()
+
       socket.current.send(JSON.stringify({
         type: 'typing',
         to: peer
@@ -184,13 +205,21 @@ export default function Chat({ user }) {
   }
 
   async function send() {
-    if (!text.trim() || socket.current?.readyState !== WebSocket.OPEN) return
+    if (!text.trim() || socket.current?.readyState !== WebSocket.OPEN) {
+      return
+    }
 
     const plain = text
     setText('')
 
     try {
-      await sendSecret(plain)
+      await sendSecret(
+        reply?.peer === peer
+          ? `↪ ${reply.quote}\n${plain}`
+          : plain
+      )
+
+      setReply(null)
     } catch {
       setText(plain)
       setNotice('Not sent. Your friend needs to log in once first.')
@@ -209,7 +238,10 @@ export default function Chat({ user }) {
     setNotice('Sending file...')
 
     try {
-      await sendSecret(await sendSecureFile(file, peer, user.token))
+      await sendSecret(
+        await sendSecureFile(file, peer, user.token)
+      )
+
       setNotice('')
     } catch {
       setNotice('File not sent. Please try again.')
@@ -217,7 +249,9 @@ export default function Chat({ user }) {
   }
 
   async function remove(id) {
-    if (!window.confirm('Delete this message for everyone?')) return false
+    if (!window.confirm('Delete this message for everyone?')) {
+      return false
+    }
 
     try {
       const res = await fetch(`/api/messages/${id}`, {
@@ -226,7 +260,10 @@ export default function Chat({ user }) {
       })
 
       if (res.ok) {
-        setMessages((old) => old.filter((m) => m.id !== id))
+        setMessages((old) =>
+          old.filter((m) => m.id !== id)
+        )
+
         return true
       }
 
@@ -280,10 +317,12 @@ export default function Chat({ user }) {
 
   return (
     <div className="relative flex min-h-0 flex-1">
+
       <div className="absolute right-3 top-2 z-20">
         <Call user={user} peer={peer} />
       </div>
 
+      {/* Friends list */}
       <aside
         className={`${
           peer ? 'hidden sm:flex' : 'flex'
@@ -328,6 +367,7 @@ export default function Chat({ user }) {
         </div>
       </aside>
 
+      {/* Chat section */}
       <section
         className={`${
           peer ? 'flex' : 'hidden sm:flex'
@@ -339,7 +379,7 @@ export default function Chat({ user }) {
           </p>
         ) : (
           <>
-            {/* Chat header and selection delete bar */}
+            {/* Header and selection bar */}
             <div className="relative flex items-center gap-2 border-b border-gray-200 py-2 pl-2 pr-16">
 
               {shown.some((m) => m.id === selected) && (
@@ -355,14 +395,48 @@ export default function Chat({ user }) {
 
                   <b>1 selected</b>
 
-                  <button
-                    aria-label="Delete"
-                    className="text-2xl"
-                    onClick={deleteSelected}
-                  >
-                    🗑️
-                  </button>
+                  <div className="flex gap-4 text-2xl">
 
+                    <button
+                      aria-label="Reply"
+                      onClick={() => {
+                        const m = shown.find(
+                          (x) => x.id === selected
+                        )
+
+                        if (!m) return
+
+                        const words = m.fileType
+                          ? 'Attachment'
+                          : readMessage(user.username, m)
+
+                        const quote = words.startsWith('\u0001')
+                          ? 'Attachment'
+                          : words.split('\n').pop().slice(0, 60)
+
+                        setReply({
+                          peer,
+                          quote: `${m.from}: ${quote}`
+                        })
+
+                        setSelected(null)
+                      }}
+                    >
+                      ↩️
+                    </button>
+
+                    {shown.find(
+                      (x) => x.id === selected
+                    )?.from === user.username && (
+                      <button
+                        aria-label="Delete"
+                        onClick={deleteSelected}
+                      >
+                        🗑️
+                      </button>
+                    )}
+
+                  </div>
                 </div>
               )}
 
@@ -375,7 +449,10 @@ export default function Chat({ user }) {
               </button>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{peer}</p>
+                <p className="truncate font-semibold">
+                  {peer}
+                </p>
+
                 <p className="truncate text-xs text-gray-500">
                   {subtitle}
                 </p>
@@ -383,7 +460,9 @@ export default function Chat({ user }) {
 
               <TranslateButton
                 language={
-                  translate?.peer === peer ? translate.language : ''
+                  translate?.peer === peer
+                    ? translate.language
+                    : ''
                 }
                 onOff={() => setTranslate(null)}
                 onSelect={(language) =>
@@ -411,6 +490,7 @@ export default function Chat({ user }) {
             {/* AI features */}
             {ai && (
               <div className="max-h-[45%] space-y-3 overflow-y-auto border-b border-emerald-200 bg-emerald-50 p-3">
+
                 <Summary
                   key={`summary-${peer}`}
                   items={aiItems}
@@ -423,8 +503,8 @@ export default function Chat({ user }) {
                   items={aiItems}
                   me={user.username}
                   token={user.token}
-                  onPick={(reply) => {
-                    setText(reply)
+                  onPick={(replyText) => {
+                    setText(replyText)
                     setAi(false)
                   }}
                 />
@@ -434,11 +514,13 @@ export default function Chat({ user }) {
                   items={aiItems}
                   token={user.token}
                 />
+
               </div>
             )}
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto bg-gray-50 p-3">
+
               {shown.map((m, i) => {
                 const mine = m.from === user.username
 
@@ -461,10 +543,10 @@ export default function Chat({ user }) {
                       mine ? 'justify-end' : 'justify-start'
                     }`}
                   >
+
                     <span
                       onClick={(e) => {
                         if (
-                          mine &&
                           m.id &&
                           !e.target.closest('button, a, audio, video')
                         ) {
@@ -473,16 +555,17 @@ export default function Chat({ user }) {
                           )
                         }
                       }}
-                      className={`max-w-[80%] break-words rounded-2xl px-3 py-2 ${
+                      className={`max-w-[80%] break-words whitespace-pre-wrap rounded-2xl px-3 py-2 ${
                         mine
                           ? 'cursor-pointer bg-emerald-200'
-                          : 'bg-white shadow'
+                          : 'cursor-pointer bg-white shadow'
                       } ${
                         selected === m.id && m.id
                           ? 'ring-2 ring-emerald-700'
                           : ''
                       }`}
                     >
+
                       {m.fileType ? (
                         <Media
                           id={m.id}
@@ -518,6 +601,7 @@ export default function Chat({ user }) {
 
                         {mine && (m.read ? ' ✓✓' : ' ✓')}
                       </small>
+
                     </span>
                   </div>
                 )
@@ -525,6 +609,22 @@ export default function Chat({ user }) {
 
               <div ref={bottom} />
             </div>
+
+            {/* Reply preview */}
+            {reply?.peer === peer && (
+              <div className="flex justify-between border-l-4 border-emerald-600 bg-gray-100 px-3 py-1 text-sm">
+                <span className="truncate">
+                  ↪ {reply.quote}
+                </span>
+
+                <button
+                  aria-label="Cancel reply"
+                  onClick={() => setReply(null)}
+                >
+                  ✖
+                </button>
+              </div>
+            )}
 
             {/* Camera */}
             {camera && (
@@ -541,7 +641,7 @@ export default function Chat({ user }) {
               </p>
             )}
 
-            {/* Message input */}
+            {/* Input area */}
             <div className="relative flex items-center gap-2 p-2">
 
               {menu && (
@@ -549,6 +649,7 @@ export default function Chat({ user }) {
 
                   <label className={option}>
                     🖼️ Photo or video
+
                     <input
                       type="file"
                       accept="image/*,video/mp4,video/webm"
@@ -559,6 +660,7 @@ export default function Chat({ user }) {
 
                   <label className={option}>
                     📄 Document
+
                     <input
                       type="file"
                       accept=".pdf,.docx"
@@ -577,6 +679,7 @@ export default function Chat({ user }) {
                   >
                     📷 Camera
                   </button>
+
                 </div>
               )}
 
@@ -605,8 +708,12 @@ export default function Chat({ user }) {
                   Send
                 </button>
               ) : (
-                <VoiceRecorder key={peer} onRecord={upload} />
+                <VoiceRecorder
+                  key={peer}
+                  onRecord={upload}
+                />
               )}
+
             </div>
           </>
         )}
