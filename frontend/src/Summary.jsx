@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { addTask } from './Tasks'
 import { aiFetch } from './Privacy'
-export default function Summary({ items, token,me }) {
+import { addTask } from './Tasks'
+
+export default function Summary({ items, token, me }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(10)
   const [busy, setBusy] = useState(false)
@@ -18,15 +19,16 @@ export default function Summary({ items, token,me }) {
     setResult(null)
     setSent(selected)
     try {
-      const res = await aifetch('/api/ai/summarize', {
+      const res = await aiFetch('/api/ai/summarize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ consent: true, messages: selected }),
       })
-      if (!res.ok) throw new Error()
+      if (!res.ok) throw new Error(`Server returned ${res.status}`)
       setResult(await res.json())
-    } catch {
-      setError('Summary failed. Check the AI service, or choose fewer messages.')
+    } catch (e) {
+      console.error(e)
+      setError(`Summary failed: ${e.message}`)
     }
     setBusy(false)
   }
@@ -51,11 +53,8 @@ export default function Summary({ items, token,me }) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-emerald-200 p-3 text-sm">
-      <p>
-        The selected messages will be decrypted on this device and sent through the ConvoAI
-        server to its local AI model. This is optional.
-      </p>
+    <div className="space-y-2 rounded-xl border border-emerald-200 bg-white p-3 text-sm">
+      <p>The selected messages will be sent through the ConvoAI server to its local AI. This is optional.</p>
       <select value={count} onChange={(e) => setCount(Number(e.target.value))}
         className="rounded border border-gray-300 p-1">
         <option value={10}>Last 10 messages</option>
@@ -73,7 +72,7 @@ export default function Summary({ items, token,me }) {
       {result && (
         <div className="space-y-2">
           <p>{result.overview}</p>
-                    {section('Tasks', result.action_items, (x) => (
+          {section('Tasks', result.action_items, (x) => (
             <>
               {x.task} ({x.owner || 'owner unknown'}, {x.deadline || 'no deadline'})
               <button className="ml-2 text-emerald-700 underline"
