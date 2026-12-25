@@ -27,6 +27,7 @@ export default function App() {
       if (res.status === 409) return setMessage('This name is already taken.')
       if (res.status === 401) return setMessage('Wrong name or password.')
       if (res.status === 400) return setMessage('Name: 3 or more small letters or numbers. Password: 8 or more characters.')
+              if (res.status === 429) return setMessage('Too many wrong tries. Wait 15 minutes.')
       if (!res.ok) throw new Error()
       if (action === 'login') setUser(await res.json())
       else setMessage('Account created. Now tap Log in.')
