@@ -28,7 +28,7 @@ export default function Chat({ user }) {
   const [unread, setUnread] = useState({})
   const [selected, setSelected] = useState(null)
   const [reply, setReply] = useState(null)
-
+  const [emoji, setEmoji] = useState(false)
   const previous = useRef(null)
   const socket = useRef(null)
   const timer = useRef(null)
@@ -40,7 +40,7 @@ export default function Chat({ user }) {
   }
 
   useEffect(() => {
-    const ws = new WebSocket(`ws://${window.location.host}/ws`)
+    const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws`)
     socket.current = ws
 
     ws.onopen = () => {
@@ -690,7 +690,14 @@ export default function Chat({ user }) {
               >
                 +
               </button>
-
+              <button aria-label="Emoji" className="shrink-0 text-2xl" onClick={() => setEmoji(!emoji)}>😊</button>
+              {emoji && (
+                <div className="absolute bottom-14 left-2 z-20 grid w-64 grid-cols-6 gap-1 rounded-xl border border-gray-200 bg-white p-2 text-2xl shadow-lg">
+                  {['😀', '😂', '🥰', '😎', '🤔', '😢', '😡', '😴', '👍', '👎', '🙏', '👏', '❤️', '🔥', '🎉', '✅', '💯', '👋'].map((e) => (
+                    <button key={e} onClick={() => { setText((t) => (t + e).slice(0, 2000)); setEmoji(false) }}>{e}</button>
+                  ))}
+                </div>
+              )}
               <input
                 className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2"
                 placeholder="Message"

@@ -16,7 +16,7 @@ class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(chat, "/ws").setAllowedOrigins("http://localhost:5173");
-        registry.addHandler(call, "/ws/call").setAllowedOrigins("http://localhost:5173");
+        registry.addHandler(chat, "/ws").setAllowedOriginPatterns("http://localhost:5173", "https://*.trycloudflare.com");
+        registry.addHandler(call, "/ws/call").setAllowedOriginPatterns("http://localhost:5173", "https://*.trycloudflare.com");
     }
 }

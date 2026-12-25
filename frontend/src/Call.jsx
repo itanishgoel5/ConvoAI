@@ -103,7 +103,7 @@ export default function Call({ user, peer }) {
   }
 
   useEffect(() => {
-    const socket = new WebSocket(`ws://${window.location.host}/ws/call`)
+    const socket = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/call`)
     ws.current = socket
     socket.onopen = () => socket.send(JSON.stringify({ type: 'auth', token: user.token }))
     socket.onmessage = async (e) => {
