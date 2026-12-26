@@ -1,5 +1,5 @@
 import { useState } from 'react'
-
+import Demo from './Demo'
 const empty = { fullName: '', email: '', username: '', password: '', confirm: '' }
 
 export default function Auth({ onLogin }) {
@@ -7,7 +7,7 @@ export default function Auth({ onLogin }) {
   const [form, setForm] = useState(empty)
   const [show, setShow] = useState(false)
   const [message, setMessage] = useState('')
-
+  const [demo, setDemo] = useState(false)
   async function submit(e) {
     e.preventDefault()
     if (signup && form.password !== form.confirm) return setMessage('Passwords do not match.')
@@ -45,6 +45,12 @@ export default function Auth({ onLogin }) {
     <main className="flex min-h-dvh items-center justify-center p-4 text-gray-900">
       <div className="w-full max-w-sm">
         <h1 className="text-center text-3xl">ConvoAI</h1>
+                <p className="text-center text-sm">🔒 Encrypted chat · ✨ AI help · 📞 Calls</p>
+        <button type="button" onClick={() => setDemo(true)}
+          className="my-2 w-full rounded-full border border-emerald-600 py-2 font-semibold text-emerald-700">
+          ▶ Try the demo (no account needed)
+        </button>
+        {demo && <Demo onClose={() => setDemo(false)} />}
         <p className="mb-4 text-center text-gray-500">{signup ? 'Create your account' : 'Welcome back'}</p>
         <form onSubmit={submit} className="space-y-3">
           {signup && field('fullName', 'Full name')}
