@@ -285,3 +285,59 @@ main form button {
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+/* Login depth effects */
+@keyframes twinkle { 50% { opacity: 0.35; } }
+@keyframes floor { to { background-position: 0 60px; } }
+@keyframes scan { 0% { top: -20%; } 60%, 100% { top: 120%; } }
+
+/* Stars */
+main::before {
+  inset: 0; width: auto; height: auto; border-radius: 0; filter: none;
+  background:
+    radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 90px 120px, #a5f3fc, transparent),
+    radial-gradient(2px 2px at 160px 70px, #f5d0fe, transparent);
+  background-size: 190px 170px;
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+/* 3D neon floor */
+main::after {
+  left: -50%; right: -50%; bottom: 0; top: auto; width: auto; height: 45%;
+  border-radius: 0; filter: none; opacity: 0.6;
+  background:
+    linear-gradient(#22d3ee 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, #a855f7 1px, transparent 1px) 0 0 / 60px 60px;
+  transform: perspective(300px) rotateX(60deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000);
+  animation: floor 2s linear infinite;
+}
+
+main > div { overflow: hidden; }
+
+/* Corner brackets */
+main > div::before {
+  content: ""; position: absolute; inset: 10px; pointer-events: none; border-radius: 16px;
+  border: 2px solid #22d3ee;
+  mask:
+    linear-gradient(#000 0 0) top left, linear-gradient(#000 0 0) top right,
+    linear-gradient(#000 0 0) bottom left, linear-gradient(#000 0 0) bottom right;
+  mask-size: 34px 34px;
+  mask-repeat: no-repeat;
+}
+
+/* Scanning light */
+main > div::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 90px; pointer-events: none;
+  background: linear-gradient(transparent, rgb(34 211 238 / 0.12), transparent);
+  animation: scan 5s linear infinite;
+}
+
+main h1 { filter: drop-shadow(0 0 12px rgb(139 92 246 / 0.8)); }
+
+main form::after {
+  content: "● SECURE CONNECTION";
+  display: block; text-align: center; font-size: 10px; letter-spacing: 0.3em;
+  color: #34d399; animation: twinkle 2s ease-in-out infinite;
+}
