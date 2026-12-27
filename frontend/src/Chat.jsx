@@ -12,6 +12,7 @@ import { TranslateButton, Translated } from './Translate'
 import { encryptFor, readMessage } from './keys'
 import { GroupList, GroupChat } from './Groups'
 import { Avatar, Name } from './Profile'
+import Welcome from './Welcome'
 export default function Chat({ user }) {
   const [query, setQuery] = useState('')
   const [people, setPeople] = useState([])
@@ -337,6 +338,7 @@ export default function Chat({ user }) {
             setQuery(e.target.value.toLowerCase().trim())
           }
         />
+                <Welcome user={user} />
         <GroupList user={user} activeId={group?.id} onOpen={(g) => { setPeer(''); setGroup(g) }} />
         <div className="overflow-y-auto">
           {[...new Set([
