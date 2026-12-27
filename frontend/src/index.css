@@ -341,3 +341,44 @@ main form::after {
   display: block; text-align: center; font-size: 10px; letter-spacing: 0.3em;
   color: #34d399; animation: twinkle 2s ease-in-out infinite;
 }
+/* Futuristic theme after login */
+.h-dvh { color-scheme: dark; background: #07061a; color: #e8e9ff !important; }
+
+.h-dvh header {
+  background: rgb(12 10 34 / 0.95);
+  border-bottom: 1px solid #22d3ee;
+  box-shadow: 0 0 24px rgb(34 211 238 / 0.35);
+  animation: none;
+}
+.h-dvh header b { letter-spacing: 0.15em; text-transform: uppercase; text-shadow: 0 0 12px #8b5cf6; }
+
+/* Panels, menus and received messages */
+.h-dvh .bg-white:not(.h-14) { background: #110f2e; color: #e8e9ff; }
+.h-dvh .text-gray-900 { color: #e8e9ff; }
+.h-dvh aside { background: linear-gradient(180deg, #0e0c28, #09081d); }
+.h-dvh .bg-gray-50, .h-dvh .bg-gray-100, .h-dvh .bg-emerald-50 { background-color: rgb(129 140 248 / 0.14); }
+.h-dvh .hover\:bg-gray-50:hover, .h-dvh .hover\:bg-gray-100:hover { background-color: rgb(34 211 238 / 0.12); }
+.h-dvh .border-gray-200, .h-dvh .border-gray-300, .h-dvh .border-emerald-200 { border-color: rgb(129 140 248 / 0.3); }
+.h-dvh .text-gray-500, .h-dvh .text-gray-600, .h-dvh .text-gray-700 { color: #a5b4fc; }
+.h-dvh .text-emerald-700, .h-dvh .text-emerald-800 { color: #67e8f9; }
+
+/* Chat background */
+.h-dvh .overflow-y-auto.bg-gray-50, .h-dvh section:has(> p.m-auto) {
+  background-color: #08071c;
+  background-image:
+    linear-gradient(rgb(99 102 241 / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(99 102 241 / 0.09) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Glowing bubbles */
+.h-dvh span.bg-emerald-200 { box-shadow: 0 0 16px rgb(139 92 246 / 0.55); }
+.h-dvh .overflow-y-auto span.bg-white.shadow {
+  border: 1px solid rgb(34 211 238 / 0.35);
+  box-shadow: 0 0 12px rgb(34 211 238 / 0.18);
+}
+
+/* Inputs and the selected friend */
+.h-dvh input, .h-dvh select { color: #fff; background-color: rgb(255 255 255 / 0.06); }
+.h-dvh input:focus { outline: none; box-shadow: 0 0 14px rgb(34 211 238 / 0.55); }
+.h-dvh aside button.bg-emerald-50 { box-shadow: inset 3px 0 0 #22d3ee; }
