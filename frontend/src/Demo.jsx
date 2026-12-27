@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const GITHUB = 'https://github.com/YOUR-USERNAME/ConvoAI'
+const GITHUB = 'https://github.com/itanishgoel5/ConvoAI'
 const chat = [
   ['Asha', 'Can we show the project demo on Friday?', 'qP8x…Lm2vA9'],
   ['You', 'Yes, Friday is final.', 'Zk41…c0RtYe'],
