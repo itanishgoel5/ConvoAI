@@ -67,3 +67,93 @@ button:active:not(:disabled) { transform: scale(0.96); }
 input:focus { outline: 2px solid #8b6dff; outline-offset: 1px; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-thumb { background: #cfc8f5; border-radius: 9px; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.85); } }
+@keyframes slide { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes float { to { transform: translate(60px, -50px) scale(1.25); } }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(139 109 255 / 0.7); } 100% { box-shadow: 0 0 0 28px rgb(139 109 255 / 0); } }
+
+/* Login and sign up */
+main { position: relative; overflow: hidden; }
+main::before, main::after {
+  content: ""; position: absolute; width: 260px; height: 260px;
+  border-radius: 50%; filter: blur(50px); opacity: 0.55;
+  animation: float 8s ease-in-out infinite alternate;
+}
+main::before { background: #7c5cff; top: 8%; left: 8%; }
+main::after { background: #d946ef; bottom: 8%; right: 12%; animation-delay: -4s; }
+main > div { position: relative; z-index: 1; animation: rise 0.6s ease backwards; }
+main form > * { animation: rise 0.4s ease backwards; }
+main form > :nth-child(2) { animation-delay: 0.06s; }
+main form > :nth-child(3) { animation-delay: 0.12s; }
+main form > :nth-child(4) { animation-delay: 0.18s; }
+main form > :nth-child(5) { animation-delay: 0.24s; }
+
+/* Chat list, messages and menus (1:1 and group) */
+aside button { animation: slide 0.3s ease backwards; }
+.overflow-y-auto.bg-gray-50 > div.flex { animation: rise 0.25s ease backwards; }
+.absolute.shadow-lg, .absolute.shadow-xl { animation: pop 0.18s ease backwards; }
+
+/* Audio and video calls */
+.fixed.inset-0.bg-gray-900 { animation: pop 0.3s ease backwards; }
+.fixed.inset-0.bg-gray-900 .h-32.rounded-full { animation: ring 1.5s ease-out infinite; }
+.fixed.inset-0.bg-gray-900 button[aria-label="Accept"] { animation: ring 1.2s ease-out infinite; }
+.fixed.inset-0.bg-gray-900 .grid > div { animation: pop 0.4s ease backwards; }
+
+/* Clearly visible login animations */
+@keyframes orbit {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(35vw, 25vh) scale(1.3); }
+  100% { transform: translate(5vw, 50vh) scale(0.8); }
+}
+@keyframes hover-card { 50% { transform: translateY(-14px); } }
+@keyframes shine { to { background-position: 200% center; } }
+@keyframes glow { 50% { box-shadow: 0 0 28px 6px rgb(109 74 255 / 0.55); } }
+
+main::before, main::after {
+  width: 220px; height: 220px; filter: blur(20px); opacity: 0.85;
+  animation: orbit 7s ease-in-out infinite alternate;
+}
+main::before { background: #22d3ee; top: 2%; left: 2%; }
+main::after { background: #fb7185; top: 2%; left: 45%; bottom: auto; right: auto; animation-delay: -3.5s; }
+
+main > div { animation: rise 0.8s ease backwards, hover-card 4s ease-in-out 0.8s infinite; }
+main h1 {
+  background: linear-gradient(90deg, #5632e6, #ec4899, #06b6d4, #5632e6);
+  background-size: 200% auto;
+  background-clip: text;
+  animation: shine 3s linear infinite;
+}
+main form button { animation: glow 2s ease-in-out infinite; }
+/* Chat animations */
+@keyframes from-right { from { opacity: 0; transform: translateX(60px) scale(0.7); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-60px) scale(0.7); } }
+@keyframes drift { to { background-position: 110px 220px; } }
+@keyframes bounce-in { 0% { transform: scale(0); } 70% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes beat { 50% { transform: scale(1.12); } }
+
+/* Messages fly in from their own side */
+.overflow-y-auto.bg-gray-50 > div.justify-end > span {
+  animation: from-right 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.overflow-y-auto.bg-gray-50 > div.justify-start > span {
+  animation: from-left 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.overflow-y-auto.bg-gray-50 > div > span:hover { transform: translateY(-2px); transition: transform 0.2s; }
+
+/* Moving chat background */
+.overflow-y-auto.bg-gray-50 { animation: drift 20s linear infinite; }
+
+/* Friends list, unread number and menus */
+aside button:hover { transform: translateX(6px); }
+aside button span.ml-auto, aside button > span.rounded-full.px-2 { animation: bounce-in 0.5s ease, beat 1.5s ease-in-out 0.5s infinite; }
+.absolute.shadow-lg > * { animation: rise 0.3s ease backwards; }
+
+/* Send button, AI panel and emojis */
+button.bg-emerald-600.px-4 { animation: bounce-in 0.35s ease; }
+.border-b.border-emerald-200.bg-emerald-50 { animation: rise 0.35s ease backwards; }
+.grid.grid-cols-6 > button:hover { transform: scale(1.5) rotate(10deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
